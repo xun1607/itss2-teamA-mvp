@@ -224,9 +224,9 @@ function App() {
             </div>}
             {planning && <div className="empty-state compact"><h3>Đang tính lại phương án…</h3></div>}
             {planError && <div className="alert error">{planError}</div>}
-            {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Không có phương án phù hợp</h3><p>Không quán nào về kịp trước {clock(plan.deadline)} sau khi cộng thời gian đi, chờ, ăn, quay về và {config?.buffer_minutes ?? 0} phút đệm. Hãy chọn giờ muộn hơn hoặc đổi vị trí.</p></div>}
+            {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Không có phương án phù hợp</h3><p>Không quán nào về kịp mốc {clock(plan.deadline)} sau khi cộng thời gian đi, chờ, ăn, quay về và {config?.buffer_minutes ?? 0} phút đệm. Hãy chọn giờ muộn hơn, đổi vị trí hoặc bỏ lọc ngân sách nếu đang bật.</p></div>}
             {plan && plan.options.length > 0 && <>
-              <p className="calculated">Tính lúc {clock(plan.calculated_at)} / Có mặt trước {clock(plan.deadline)}</p>
+              <p className="calculated">Tính lúc {clock(plan.calculated_at)} / Cần có mặt chậm nhất lúc {clock(plan.deadline)}</p>
               {plan.options.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured' : '')} key={option.venue.id}>
                 <div className="venue-top"><span className={'pill ' + (index === 0 ? 'pill-primary' : '')}>{index === 0 ? 'Nên đi trước' : 'Phương án dự phòng ' + index}</span><span className="price">{money(option.venue.price)}</span></div>
                 <div className="venue-main"><FoodArt id={option.venue.id} /><div className="venue-identity"><h3>{option.venue.name}</h3><p>{option.venue.dish} / {option.venue.tag}</p></div><div className="arrival"><small>Về lúc (đã gồm đệm)</small><strong>{clock(option.arrival)}</strong></div></div>
