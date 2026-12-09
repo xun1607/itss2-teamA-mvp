@@ -1,0 +1,452 @@
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+@import '@fontsource/be-vietnam-pro/800.css';
+
+:root {
+  --orange: #f66a2c;
+  --orange-dark: #d95019;
+  --ink: #27323b;
+  --muted: #6f7980;
+  --cream: #fffaf4;
+  --peach: #ffe7d6;
+  --mint: #e2f3e8;
+  --green: #237d5e;
+  --lavender: #eeeafa;
+  --line: #e8e5e0;
+  font-family: 'Be Vietnam Pro', sans-serif;
+  color: var(--ink);
+  background: #fffdf9;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 320px; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid #b84c23;
+  outline-offset: 3px;
+}
+.app-shell { min-height: 100vh; overflow-x: hidden; }
+.topbar {
+  height: 74px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 max(3.2vw, 24px);
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 800 26px/1 'Be Vietnam Pro', sans-serif;
+  letter-spacing: -.045em;
+}
+.brand-mark { color: var(--orange); font-size: 28px; line-height: 1; }
+.brand-period { color: var(--orange); }
+.topbar nav { height: 100%; display: flex; align-items: stretch; gap: 30px; }
+.topbar nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 2px 3px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #757a80;
+  font-size: 13px;
+  font-weight: 700;
+}
+.topbar nav button.active { color: var(--orange-dark); border-color: var(--orange); }
+.nav-icon { width: 17px; height: 17px; }
+.topbar-note { justify-self: end; color: #92969b; font-size: 11px; font-weight: 600; }
+main { max-width: 1300px; margin: auto; padding: 0 28px 90px; }
+
+.intro {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr);
+  align-items: center;
+  min-height: 310px;
+  margin: 24px 0 16px;
+  padding: 30px 48px;
+  overflow: hidden;
+  background: #fff1e4;
+  border-radius: 30px;
+}
+.intro::before {
+  content: '';
+  position: absolute;
+  width: 500px;
+  height: 500px;
+  right: -100px;
+  top: -230px;
+  border-radius: 50%;
+  background: #ffe3c8;
+  opacity: .75;
+}
+.intro-copy { position: relative; z-index: 1; }
+.intro-context { margin: 0 0 10px; color: #ba4b20; font-size: 12px; font-weight: 800; }
+.intro h1 { max-width: 650px; margin: 0; font: 800 clamp(43px, 4.5vw, 66px)/1.08 'Be Vietnam Pro', sans-serif; letter-spacing: -.045em; }
+.intro-copy > p:not(.intro-context) { max-width: 465px; margin: 13px 0 0; color: #6a6763; font-size: 13px; line-height: 1.7; }
+.hero-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  min-height: 45px;
+  margin-top: 18px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 8px 16px #e3632b2b;
+}
+.hero-button:hover { background: var(--orange-dark); }
+.hero-button span { font-size: 17px; line-height: 1; }
+.hero-visual { position: relative; z-index: 1; height: 250px; }
+.hero-orbit {
+  position: absolute;
+  width: 270px;
+  height: 270px;
+  right: 12%;
+  top: -15px;
+  border: 2px dashed #f1b682;
+  border-radius: 50%;
+}
+.food-art { display: grid; place-items: center; flex: none; overflow: hidden; background: var(--peach); border-radius: 18px; }
+.food-art svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 7px 7px #4d342222); }
+.food-art-a { background: #ffe5ce; }
+.food-art-b { background: #ffe1d7; }
+.food-art-c { background: #f7e9d0; }
+.food-art-d { background: #e9edcf; }
+.hero-food {
+  position: absolute;
+  right: 10%;
+  top: 1px;
+  width: 284px;
+  height: 234px;
+  background: transparent;
+  overflow: visible;
+  transform: rotate(-8deg);
+}
+.hero-food svg { filter: drop-shadow(0 18px 14px #58382630); }
+.hero-clock {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  display: grid;
+  gap: 2px;
+  min-width: 144px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 30px #9c602d25;
+  transform: rotate(5deg);
+}
+.hero-clock span { color: var(--muted); font-size: 10px; font-weight: 700; }
+.hero-clock strong { color: var(--orange-dark); font: 800 28px/1.1 'Be Vietnam Pro', sans-serif; letter-spacing: -.015em; }
+
+.notice {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin-bottom: 20px;
+  padding: 9px 2px;
+  color: #797b7d;
+  font-size: 11px;
+  line-height: 1.65;
+}
+.notice strong { flex: none; color: var(--orange-dark); }
+
+.content-grid { display: grid; grid-template-columns: minmax(340px, .78fr) minmax(0, 1.22fr); align-items: start; gap: 27px; }
+.panel {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #ede8e2;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 14px 35px #2f383d0a;
+}
+.form-panel { position: sticky; top: 18px; scroll-margin-top: 20px; }
+.section-heading { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 21px; }
+.step {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+  background: #fff0e3;
+  color: var(--orange-dark);
+  font: 800 13px/1 'Be Vietnam Pro', sans-serif;
+}
+.section-heading h2, .panel h2 { margin: 0 0 4px; font: 700 24px/1.2 'Be Vietnam Pro', sans-serif; letter-spacing: -.015em; }
+.section-heading p, .panel > p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.stack { display: grid; gap: 13px; }
+label { display: grid; gap: 7px; color: #485158; font-size: 11px; font-weight: 700; }
+input:not([type=checkbox]):not([type=range]), select, textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #e5e2df;
+  border-radius: 11px;
+  background: #fcfbfa;
+  color: var(--ink);
+  font-size: 12px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--orange); }
+.unit { float: right; color: #9c9b98; font-weight: 500; }
+.check-row { display: flex; align-items: center; gap: 8px; line-height: 1.5; font-weight: 500; }
+.check-row input { width: 16px; height: 16px; flex: none; accent-color: var(--orange); }
+.check-row small { color: #96999a; }
+.primary-button {
+  min-height: 47px;
+  padding: 11px 17px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--orange);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  box-shadow: 0 8px 17px #f66a2c24;
+}
+.primary-button:hover { background: var(--orange-dark); }
+.primary-button:disabled { opacity: .55; cursor: not-allowed; }
+
+.results { min-width: 0; }
+.results > .section-heading { margin: 5px 0 17px; }
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  padding: 30px;
+  border: 1px dashed #e9ddd2;
+  border-radius: 22px;
+  background: #fffaf5;
+  text-align: center;
+}
+.empty-state.compact { min-height: 140px; }
+.empty-symbol { color: #eaa978; font: 700 55px/1 'Be Vietnam Pro', sans-serif; }
+.empty-state h3 { margin: 9px 0 5px; font: 700 20px/1.2 'Be Vietnam Pro', sans-serif; }
+.empty-state p { max-width: 320px; margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
+.adjust-panel { margin-bottom: 16px; padding: 17px; border-radius: 16px; background: var(--lavender); }
+.adjust-title { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; }
+.adjust-title strong { color: var(--ink); }
+.adjust-title span { color: #777489; }
+.adjust-fields { display: grid; grid-template-columns: minmax(0, 1fr) 145px; gap: 12px; margin-top: 13px; }
+.adjust-panel input, .adjust-panel select { background: #fff; }
+.calculated { margin: 10px 2px 13px; color: #919396; font-size: 11px; }
+.venue-card {
+  margin-bottom: 13px;
+  padding: 17px 18px 16px;
+  border: 1px solid #ebe6e0;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 7px 18px #2f383d08;
+}
+.venue-card.featured { border-color: #f7b38e; background: #fffdfb; }
+.venue-top, .review-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pill { color: #84898d; font-size: 10px; font-weight: 800; }
+.pill-primary { color: var(--orange-dark); }
+.price { color: var(--ink); font-size: 12px; font-weight: 800; }
+.venue-main { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 11px 0 13px; }
+.venue-main .food-art { width: 92px; height: 82px; }
+.venue-identity { min-width: 0; }
+.venue-identity h3 { margin: 0; font: 700 21px/1.2 'Be Vietnam Pro', sans-serif; letter-spacing: -.02em; }
+.venue-identity p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+.arrival { text-align: right; white-space: nowrap; }
+.arrival small { display: block; color: #8d9596; font-size: 10px; }
+.arrival strong { color: var(--green); font: 800 28px/1.1 'Be Vietnam Pro', sans-serif; letter-spacing: -.02em; }
+.time-track { display: flex; height: 6px; gap: 2px; overflow: hidden; border-radius: 6px; }
+.time-track span:nth-child(1) { background: #f4ad68; }
+.time-track span:nth-child(2) { background: #f4774f; }
+.time-track span:nth-child(3) { background: #7fcba0; }
+.time-track span:nth-child(4) { background: #91bbd5; }
+.time-track span:nth-child(5) { background: #b5a5d5; }
+.timeline { display: flex; flex-wrap: wrap; gap: 4px 13px; padding: 9px 0 10px; }
+.timeline span { color: #7c8587; font-size: 10px; white-space: nowrap; }
+.timeline b { color: var(--ink); }
+.text-button { padding: 0; border: 0; background: none; color: var(--orange-dark); font-size: 11px; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+
+.single-panel { max-width: 690px; margin: 20px auto 0; }
+.eyebrow { display: block; margin: 0 0 9px; color: var(--orange-dark); font-size: 11px; font-weight: 800; }
+.single-panel > p, .review-grid .panel > p { margin-bottom: 22px; }
+.single-panel fieldset { margin: 0; padding: 0; border: 0; }
+.single-panel legend { margin-bottom: 10px; color: #485158; font-size: 11px; font-weight: 700; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { padding: 8px 11px; border: 1px solid #ebe5df; border-radius: 20px; background: #fff; color: #737c80; font-size: 11px; }
+.chip.selected { border-color: var(--orange); background: #fff1e8; color: var(--orange-dark); font-weight: 800; }
+.review-grid { grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr); }
+.venue-summary { display: flex; align-items: center; gap: 14px; margin: 16px 0; padding: 12px; border-radius: 15px; background: #fff8f0; }
+.venue-summary .food-art { width: 76px; height: 68px; }
+.venue-summary strong, .venue-summary span { display: block; }
+.venue-summary strong { margin-bottom: 4px; font: 700 18px 'Be Vietnam Pro', sans-serif; }
+.venue-summary span { color: var(--muted); font-size: 11px; }
+.review-card { padding: 17px 0; border-top: 1px solid var(--line); }
+.review-card:last-child { padding-bottom: 0; }
+.review-head strong { font: 700 17px 'Be Vietnam Pro', sans-serif; }
+.review-head span { color: var(--orange-dark); font-size: 12px; font-weight: 800; }
+.review-meta, .no-match { color: #91989b; font-size: 10px; }
+.review-card p { margin: 7px 0; font-size: 11px; line-height: 1.65; }
+.match { margin: 10px 0; padding: 9px 11px; border-radius: 9px; background: var(--mint); color: var(--green); font-size: 10px; font-weight: 800; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.outline-button { padding: 11px 15px; border: 1px solid var(--orange); border-radius: 10px; background: #fff; color: var(--orange-dark); font-size: 11px; font-weight: 800; }
+.alert { margin: 12px 0; padding: 11px 13px; border-radius: 10px; background: var(--mint); color: var(--green); font-size: 11px; line-height: 1.6; }
+.alert.error { background: #fff0ea; color: #a3442c; }
+.alert.success { background: var(--mint); color: var(--green); }
+footer { display: flex; justify-content: space-between; gap: 10px; padding: 20px max(3.2vw, 24px); border-top: 1px solid var(--line); color: #9a9da0; font-size: 10px; }
+
+@media (max-width: 970px) {
+  .topbar { grid-template-columns: 1fr auto; }
+  .topbar-note { display: none; }
+  .intro { grid-template-columns: minmax(0, 1fr) 300px; padding: 25px 30px; }
+  .intro h1 { font-size: 45px; }
+  .hero-food { width: 236px; height: 200px; }
+  .hero-orbit { width: 220px; height: 220px; }
+  .content-grid { grid-template-columns: minmax(280px, .85fr) minmax(0, 1.15fr); gap: 18px; }
+  .venue-main { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 9px; }
+  .venue-main .food-art { width: 76px; height: 70px; }
+  .venue-identity h3 { font-size: 18px; }
+  .arrival strong { font-size: 23px; }
+  .review-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .topbar { height: 58px; display: flex; padding: 0 18px; }
+  .brand { font-size: 23px; }
+  .topbar nav {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: 66px;
+    gap: 0;
+    padding: 4px 8px max(4px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: #fff;
+    box-shadow: 0 -6px 18px #26313a0a;
+  }
+  .topbar nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 11px; font-size: 10px; }
+  .topbar nav button.active { background: #fff0e6; }
+  .nav-icon { width: 20px; height: 20px; }
+  main { padding: 0 16px 105px; }
+  .intro { grid-template-columns: minmax(0, 1fr) 142px; min-height: 260px; margin: 14px 0 4px; padding: 22px 20px; border-radius: 23px; }
+  .intro::before { width: 250px; height: 250px; right: -100px; top: -80px; }
+  .intro-context { margin-bottom: 8px; font-size: 10px; }
+  .intro h1 { font-size: clamp(31px, 7.2vw, 41px); }
+  .intro-copy > p:not(.intro-context) { max-width: 220px; font-size: 10px; margin-top: 10px; }
+  .hero-button { min-height: 39px; margin-top: 14px; padding: 8px 12px; font-size: 10px; gap: 8px; }
+  .hero-visual { height: 200px; }
+  .hero-orbit { width: 150px; height: 150px; right: -25px; top: 0; }
+  .hero-food { right: -25px; top: 10px; width: 160px; height: 140px; }
+  .hero-clock { right: -8px; bottom: 9px; min-width: 100px; padding: 8px 10px; }
+  .hero-clock span { font-size: 8px; }
+  .hero-clock strong { font-size: 22px; }
+  .notice { display: block; margin: 3px 0 15px; padding: 8px 2px; font-size: 10px; }
+  .notice strong { margin-right: 7px; }
+  .content-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .form-panel { position: static; }
+  .panel { padding: 18px; border-radius: 18px; }
+  .results > .section-heading { margin: 2px 0 14px; }
+  .venue-main { grid-template-columns: 75px minmax(0, 1fr) auto; }
+  .venue-main .food-art { width: 75px; height: 72px; }
+  .single-panel { margin-top: 10px; }
+  footer { display: none; }
+}
+@media (max-width: 390px) {
+  .intro { grid-template-columns: minmax(0, 1fr) 106px; }
+  .intro h1 { font-size: 31px; }
+  .hero-food { right: -30px; top: 15px; width: 138px; height: 124px; }
+  .hero-orbit { right: -35px; width: 135px; height: 135px; }
+  .hero-clock { right: -8px; }
+  .venue-main { grid-template-columns: 67px minmax(0, 1fr) auto; gap: 8px; }
+  .venue-main .food-art { width: 67px; height: 67px; }
+  .venue-identity h3 { font-size: 17px; }
+  .arrival strong { font-size: 21px; }
+  .adjust-fields, .two-col { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+
+/* A small illustrated route makes the desktop flow legible at a glance. */
+.journey {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0 0 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #293740;
+  color: #fff;
+}
+.journey-item { display: flex; align-items: center; gap: 17px; min-height: 96px; padding: 18px 28px; position: relative; }
+.journey-item + .journey-item::before { content: ''; position: absolute; left: 0; top: 22px; bottom: 22px; width: 1px; background: #ffffff33; }
+.journey-icon { display: grid; place-items: center; width: 54px; height: 54px; flex: none; border-radius: 16px; background: #ffffff13; color: #ffc69d; }
+.journey-icon svg { width: 31px; height: 31px; }
+.journey-item b, .journey-item small { display: block; }
+.journey-item b { font-size: 16px; letter-spacing: -.02em; }
+.journey-item small { margin-top: 3px; color: #c5cdd0; font-size: 11px; line-height: 1.5; }
+.hero-snack { position: absolute; right: 2%; top: 20px; width: 92px; height: 82px; background: #ffdcba; border: 6px solid #fff; box-shadow: 0 9px 20px #7c4a2a25; transform: rotate(12deg); }
+.hero-note { position: absolute; left: 6%; bottom: 16px; z-index: 2; padding: 8px 12px; border: 1px solid #f3c59f; border-radius: 20px; background: #fff9f2; color: #a95229; font-size: 10px; font-weight: 700; transform: rotate(-5deg); }
+.step { width: 36px; height: 36px; border-radius: 12px; }
+.step svg { width: 23px; height: 23px; }
+.empty-symbol { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 23px; background: #ffe7d3; color: #e86b35; transform: rotate(-8deg); }
+.empty-symbol svg { width: 43px; height: 43px; transform: rotate(8deg); }
+.profile-layout { display: grid; grid-template-columns: minmax(0, 690px) minmax(260px, 1fr); align-items: stretch; gap: 22px; max-width: 1090px; margin: 20px auto 0; }
+.profile-layout .single-panel { width: 100%; max-width: none; margin: 0; }
+.profile-aside { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: end; min-height: 590px; padding: 30px; border-radius: 26px; background: #e8f3df; }
+.profile-aside::before { content: ''; position: absolute; width: 390px; height: 390px; top: -135px; right: -140px; border: 2px dashed #a1c899; border-radius: 50%; }
+.aside-sticker { position: absolute; top: 30px; left: 30px; padding: 9px 13px; border-radius: 10px; background: #fff; color: #3f7b54; font-size: 12px; font-weight: 800; transform: rotate(-5deg); }
+.aside-plate { position: absolute; top: 110px; left: 50%; width: 260px; height: 230px; transform: translateX(-50%) rotate(-8deg); }
+.aside-plate .food-art { width: 100%; height: 100%; background: transparent; }
+.profile-aside h3 { position: relative; max-width: 280px; margin: 0 0 9px; font-size: 27px; line-height: 1.25; letter-spacing: -.04em; }
+.profile-aside p { position: relative; margin: 0 0 20px; color: #526e59; font-size: 12px; line-height: 1.7; }
+.aside-chips { position: relative; display: flex; flex-wrap: wrap; gap: 7px; }
+.aside-chips span { padding: 7px 10px; border-radius: 20px; background: #fff; color: #437154; font-size: 10px; font-weight: 700; }
+.section-art { display: grid; place-items: center; float: right; width: 70px; height: 70px; margin: -5px -5px 4px 10px; border-radius: 20px; background: #fff0df; color: #f16b31; transform: rotate(7deg); }
+.section-art svg { width: 42px; height: 42px; }
+.review-art { background: #fff0df; }
+.pen-art { background: #e9e5fa; color: #7c68b3; transform: rotate(-7deg); }
+.profile-art { background: #e7f3e5; color: #408256; }
+@media (max-width: 970px) {
+  .journey-item { padding: 14px; gap: 9px; }
+  .journey-icon { width: 46px; height: 46px; }
+  .profile-layout { grid-template-columns: 1fr; max-width: 690px; }
+  .profile-aside { display: none; }
+}
+@media (max-width: 700px) {
+  .journey, .hero-note, .hero-snack { display: none; }
+  .section-art { width: 54px; height: 54px; }
+  .section-art svg { width: 33px; height: 33px; }
+  .profile-layout { margin-top: 10px; }
+}
+
+.review-prompt-art { position: relative; display: grid; place-items: center; min-height: 248px; margin: 2px 0 18px; overflow: hidden; border-radius: 18px; background: #eee9fb; }
+.review-prompt-art::before { content: ''; position: absolute; width: 280px; height: 280px; border: 2px dashed #d2c7f4; border-radius: 50%; transform: translate(100px,-55px); }
+.review-prompt-art .food-art { position: relative; width: 205px; height: 175px; background: transparent; transform: rotate(-8deg); }
+.review-prompt-stars { position: absolute; z-index: 1; top: 22px; left: 24px; color: #f68548; font-size: 22px; letter-spacing: 4px; transform: rotate(-8deg); }
+.review-prompt-art > span { position: absolute; z-index: 1; right: 24px; bottom: 20px; padding: 9px 13px; border-radius: 9px; background: #fff; color: #755da9; font-size: 12px; font-weight: 800; transform: rotate(5deg); }
+@media (max-width: 700px) { .review-prompt-art { min-height: 195px; } }

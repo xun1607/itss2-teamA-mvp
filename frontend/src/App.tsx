@@ -1,0 +1,288 @@
+import { useEffect, useMemo, useState } from 'react'
+import './App.css'
+import FoodArt from './components/FoodArt'
+
+type Venue = { id: string; name: string; dish: string; price: number; wait: number; eat: number; category: string; tag: string }
+type Meta = { places: string[]; locations: string[]; venues: Venue[]; data_notice: string }
+type Profile = { name: string; budget: number; tastes: string[]; dietary: string[] }
+type Option = { venue: Venue; travel: number; wait: number; eat: number; back: number; buffer: number; total: number; arrival: string }
+type Plan = { calculated_at: string; deadline: string; options: Option[] }
+type Review = { id: number; venue_id: string; author: string; dish: string; paid: number; visited: string; rating: number; good: string; concern: string; demo: number; score: number; shared: string[] }
+type Tab = 'plan' | 'reviews' | 'profile'
+type PlanConfig = { start: string; return_to: string; deadline: string; buffer_minutes: number; budget: number | null }
+
+const API = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+const TASTES = ['Cơm', 'Bún / phở', 'Bánh mì', 'Ăn cay', 'Ít cay', 'Ăn nhanh']
+const DIETARY = ['Không yêu cầu', 'Ăn chay', 'Không đậu phộng', 'Không hải sản']
+const money = (n: number) => new Intl.NumberFormat('vi-VN').format(n) + 'đ'
+const clock = (s: string) => new Date(s).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })
+const localTime = (minutes = 60) => new Date(Date.now() + minutes * 60000).toLocaleString('sv-SE').replace(' ', 'T').slice(0, 16)
+const TODAY = new Date().toLocaleDateString('sv-SE')
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(API + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
+  const data = await response.json()
+  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Không thể kết nối. Hãy kiểm tra API.')
+  return data as T
+}
+
+function NavIcon({ name }: { name: Tab }) {
+  return <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'plan' && <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}
+    {name === 'reviews' && <><path d="M4 5h16v11H9l-5 4V5Z" /><path d="M8 9h8M8 12h6" /></>}
+    {name === 'profile' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20c.7-4 3-6 7-6s6.3 2 7 6" /></>}
+  </svg>
+}
+
+function SceneIcon({ name }: { name: 'clock' | 'bowl' | 'return' | 'review' | 'profile' }) {
+  return <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'clock' && <><circle cx="24" cy="24" r="16" /><path d="M24 13v12l8 5" /><path d="M24 2v4M24 42v4M2 24h4M42 24h4" /></>}
+    {name === 'bowl' && <><path d="M7 23h34c-1 12-7 18-17 18S8 35 7 23Z" /><path d="M13 41h22M15 17c-3-3-2-6 1-8M24 17c-3-3-2-6 1-8M33 17c-3-3-2-6 1-8" /></>}
+    {name === 'return' && <><path d="M8 23 24 9l16 14M12 22v17h24V22M20 39V28h8v11" /><path d="M35 9h7v7" /></>}
+    {name === 'review' && <><path d="M6 8h36v26H19L8 42V34H6V8Z" /><path d="m15 21 4-4 4 4 4-4 4 4 4-4" /></>}
+    {name === 'profile' && <><circle cx="24" cy="17" r="8" /><path d="M8 41c1-9 6-14 16-14s15 5 16 14M37 7l2-3 2 3 3 2-3 2-2 3-2-3-3-2 3-2Z" /></>}
+  </svg>
+}
+
+function App() {
+  const [tab, setTab] = useState<Tab>('plan')
+  const [meta, setMeta] = useState<Meta | null>(null)
+  const [apiError, setApiError] = useState('')
+  const [nickname, setNickname] = useState(localStorage.getItem('lunch_name') || '')
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [budget, setBudget] = useState(50000)
+  const [tastes, setTastes] = useState<string[]>([])
+  const [dietary, setDietary] = useState<string[]>(['Không yêu cầu'])
+  const [start, setStart] = useState('')
+  const [returnTo, setReturnTo] = useState('')
+  const [deadline, setDeadline] = useState(localTime())
+  const [buffer, setBuffer] = useState(5)
+  const [useBudget, setUseBudget] = useState(false)
+  const [config, setConfig] = useState<PlanConfig | null>(null)
+  const [currentLocation, setCurrentLocation] = useState('')
+  const [extraWait, setExtraWait] = useState(0)
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const [planError, setPlanError] = useState('')
+  const [planning, setPlanning] = useState(false)
+  const [selectedVenue, setSelectedVenue] = useState('')
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [reviewError, setReviewError] = useState('')
+  const [profileMessage, setProfileMessage] = useState('')
+  const [posting, setPosting] = useState(false)
+  const [dish, setDish] = useState('')
+  const [paid, setPaid] = useState(0)
+  const [visited, setVisited] = useState(TODAY)
+  const [rating, setRating] = useState(4)
+  const [good, setGood] = useState('')
+  const [concern, setConcern] = useState('')
+
+  useEffect(() => {
+    request<Meta>('/api/meta').then(data => {
+      setMeta(data); setStart(data.places[0]); setReturnTo(data.places[1]); setCurrentLocation(data.places[0]); setSelectedVenue(data.venues[0].id)
+    }).catch(error => setApiError(String(error)))
+  }, [])
+
+  useEffect(() => {
+    if (!nickname.trim()) return
+    localStorage.setItem('lunch_name', nickname.trim())
+    request<Profile>('/api/profiles/' + encodeURIComponent(nickname.trim()))
+      .then(data => { setProfile(data); setBudget(data.budget); setTastes(data.tastes); setDietary(data.dietary) })
+      .catch(() => setProfile(null))
+  }, [nickname])
+
+  useEffect(() => {
+    if (!config || !currentLocation) return
+    const controller = new AbortController()
+    request<Plan>('/api/plans', { method: 'POST', body: JSON.stringify({ ...config, start: currentLocation, extra_wait: extraWait }), signal: controller.signal })
+      .then(setPlan)
+      .catch(error => { if (error.name !== 'AbortError') setPlanError(error.message) })
+      .finally(() => { if (!controller.signal.aborted) setPlanning(false) })
+    return () => controller.abort()
+  }, [config, currentLocation, extraWait])
+
+  useEffect(() => {
+    if (!selectedVenue) return
+    request<Review[]>('/api/reviews?venue_id=' + encodeURIComponent(selectedVenue) + '&reader=' + encodeURIComponent(nickname.trim()))
+      .then(data => { setReviews(data); setReviewError('') })
+      .catch(error => setReviewError(error.message))
+  }, [selectedVenue, nickname])
+
+  const selected = useMemo(() => meta?.venues.find(v => v.id === selectedVenue), [meta, selectedVenue])
+  const toggle = (value: string, values: string[], setter: (v: string[]) => void) =>
+    setter(values.includes(value) ? values.filter(v => v !== value) : [...values, value])
+
+  async function saveProfile(event: React.FormEvent) {
+    event.preventDefault()
+    setProfileMessage('')
+    const name = nickname.trim()
+    if (!name || budget <= 0 || tastes.length === 0 || dietary.length === 0 || (dietary.includes('Không yêu cầu') && dietary.length > 1)) {
+      setProfileMessage('Nhập tên, mức chi hợp lệ, ít nhất một khẩu vị và một yêu cầu ăn uống.'); return
+    }
+    try {
+      const saved = await request<Profile>('/api/profiles/' + encodeURIComponent(name), {
+        method: 'PUT', body: JSON.stringify({ name, budget, tastes, dietary })
+      })
+      setProfile(saved); setProfileMessage('Đã lưu nhu cầu. Review sẽ hiển thị điểm chung với người viết.')
+    } catch (error) { setProfileMessage((error as Error).message) }
+  }
+
+  function calculate(event: React.FormEvent) {
+    event.preventDefault()
+    setCurrentLocation(start)
+    setExtraWait(0)
+    setPlan(null)
+    setPlanError('')
+    setPlanning(true)
+    setConfig({ start, return_to: returnTo, deadline, buffer_minutes: buffer, budget: useBudget && profile ? profile.budget : null })
+  }
+
+  async function postReview(event: React.FormEvent) {
+    event.preventDefault()
+    if (!profile) { setReviewError('Lưu nhu cầu trước khi đăng review.'); return }
+    if (!dish.trim() || paid <= 0 || !good.trim() || !concern.trim() || visited > new Date().toLocaleDateString('sv-SE')) {
+      setReviewError('Kiểm tra tên món, giá, ngày ghé, điểm hài lòng và điều cần lưu ý.'); return
+    }
+    setPosting(true); setReviewError('')
+    try {
+      await request('/api/reviews', { method: 'POST', body: JSON.stringify({
+        venue_id: selectedVenue, author: profile.name, dish, paid, visited, rating, good, concern
+      }) })
+      setDish(''); setPaid(0); setGood(''); setConcern('')
+      const data = await request<Review[]>('/api/reviews?venue_id=' + encodeURIComponent(selectedVenue) + '&reader=' + encodeURIComponent(profile.name))
+      setReviews(data)
+    } catch (error) { setReviewError((error as Error).message) }
+    finally { setPosting(false) }
+  }
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <button className="brand" onClick={() => setTab('plan')} aria-label="Về trang kế hoạch"><span className="brand-mark" aria-hidden="true">✳</span><span>trưa nay<span className="brand-period">.</span></span></button>
+        <nav aria-label="Điều hướng">
+          <button className={tab === 'plan' ? 'active' : ''} onClick={() => setTab('plan')}><NavIcon name="plan" /> <span>Chọn quán</span></button>
+          <button className={tab === 'reviews' ? 'active' : ''} onClick={() => setTab('reviews')}><NavIcon name="reviews" /> <span>Review</span></button>
+          <button className={tab === 'profile' ? 'active' : ''} onClick={() => setTab('profile')}><NavIcon name="profile" /> <span>Nhu cầu</span></button>
+        </nav>
+        <span className="topbar-note">Dành cho giờ nghỉ trưa ở HUST</span>
+      </header>
+
+      <main>
+        {tab === 'plan' && <section className="intro">
+          <div className="intro-copy">
+            <p className="intro-context">Bữa trưa quanh HUST</p>
+            <h1>Trưa nay ăn gì<br />cho kịp giờ?</h1>
+            <p>Nhập giờ cần quay lại. Xem ngay quán nào đủ thời gian đi, chờ, ăn và về.</p>
+            <button className="hero-button" onClick={() => document.getElementById('plan-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Bắt đầu chọn quán <span aria-hidden="true">↗</span></button>
+          </div>
+          <div className="hero-visual" aria-label={'Giờ cần quay lại đang chọn: ' + deadline.slice(11)}>
+            <div className="hero-orbit" aria-hidden="true" />
+            <FoodArt id="a" className="hero-food" />
+            <FoodArt id="c" className="hero-snack" />
+            <div className="hero-note">Đi bộ · Ăn ngon · Về kịp</div>
+            <div className="hero-clock"><span>Về lớp trước</span><strong>{deadline.slice(11)}</strong></div>
+          </div>
+        </section>}
+
+        {tab === 'plan' && <div className="journey" aria-label="Ba bước chọn bữa trưa">
+          <div className="journey-item"><span className="journey-icon"><SceneIcon name="clock" /></span><span><b>Chọn giờ</b><small>Đặt mốc về lớp</small></span></div>
+          <div className="journey-item"><span className="journey-icon"><SceneIcon name="bowl" /></span><span><b>Ăn trưa</b><small>Tính cả đi, chờ và ăn</small></span></div>
+          <div className="journey-item"><span className="journey-icon"><SceneIcon name="return" /></span><span><b>Về kịp</b><small>Chừa thêm thời gian đệm</small></span></div>
+        </div>}
+
+        <div className="notice"><strong>Về dữ liệu</strong><span>Quán, giá và thời gian hiện là dữ liệu mô phỏng để thử sản phẩm; thời gian chờ chưa được xác minh trực tiếp.</span></div>
+        {apiError && <div className="alert error">Không kết nối được API: {apiError}. Xem hướng dẫn chạy backend trong README.</div>}
+
+        {tab === 'plan' && <div className="content-grid">
+          <section className="panel form-panel" id="plan-form">
+            <div className="section-heading"><span className="step"><SceneIcon name="clock" /></span><div><h2>Bạn cần về lúc nào?</h2><p>Chọn vị trí và giờ phải có mặt ở lớp.</p></div></div>
+            <form onSubmit={calculate} className="stack">
+              <label>Vị trí hiện tại<select value={start} onChange={e => setStart(e.target.value)} required>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
+              <label>Điểm cần quay lại<select value={returnTo} onChange={e => setReturnTo(e.target.value)} required>{meta?.places.map(place => <option key={place}>{place}</option>)}</select></label>
+              <label>Giờ cần quay lại<input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} required /></label>
+              <label>Thời gian đệm <span className="unit">phút</span><input type="number" min="0" max="60" value={buffer} onChange={e => setBuffer(Number(e.target.value))} required /></label>
+              <label className="check-row"><input type="checkbox" checked={useBudget} disabled={!profile} onChange={e => setUseBudget(e.target.checked)} /><span>Chỉ hiện quán trong mức chi đã lưu{!profile && <small> · Cần lưu nhu cầu trước</small>}</span></label>
+              <button className="primary-button" type="submit" disabled={!meta}>Xem quán về kịp</button>
+            </form>
+          </section>
+
+          <section className="results">
+            <div className="section-heading"><span className="step"><SceneIcon name="bowl" /></span><div><h2>Quán nào còn kịp?</h2><p>Xếp theo giờ về dự kiến, đã tính thời gian đệm.</p></div></div>
+            {!config && <div className="empty-state"><span className="empty-symbol" aria-hidden="true"><SceneIcon name="bowl" /></span><h3>Chọn giờ để xem quán</h3><p>Mình sẽ hiện quán đủ thời gian ăn rồi quay về lớp.</p></div>}
+            {config && <div className="adjust-panel">
+              <div className="adjust-title"><strong>Quán đông hơn dự kiến?</strong><span>Thay đổi bên dưới để tính lại ngay</span></div>
+              <div className="adjust-fields">
+                <label>Đang ở đâu?<select value={currentLocation} onChange={e => { setCurrentLocation(e.target.value); setPlan(null); setPlanError(''); setPlanning(true) }}>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
+                <label>Chờ thêm (phút)<input type="number" min="0" max="180" value={extraWait} onChange={e => { setExtraWait(Math.max(0, Number(e.target.value))); setPlan(null); setPlanError(''); setPlanning(true) }} /></label>
+              </div>
+            </div>}
+            {planning && <div className="empty-state compact"><h3>Đang tính lại phương án…</h3></div>}
+            {planError && <div className="alert error">{planError}</div>}
+            {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Chưa có quán nào về kịp</h3><p>Thử tăng quỹ giờ, đổi vị trí hoặc bỏ bộ lọc ngân sách.</p></div>}
+            {plan && plan.options.length > 0 && <>
+              <p className="calculated">Tính lúc {clock(plan.calculated_at)} / Có mặt trước {clock(plan.deadline)}</p>
+              {plan.options.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured' : '')} key={option.venue.id}>
+                <div className="venue-top"><span className={'pill ' + (index === 0 ? 'pill-primary' : '')}>{index === 0 ? 'Nên đi trước' : 'Phương án dự phòng ' + index}</span><span className="price">{money(option.venue.price)}</span></div>
+                <div className="venue-main"><FoodArt id={option.venue.id} /><div className="venue-identity"><h3>{option.venue.name}</h3><p>{option.venue.dish} / {option.venue.tag}</p></div><div className="arrival"><small>Về lúc</small><strong>{clock(option.arrival)}</strong></div></div>
+                <div className="time-track" aria-hidden="true"><span style={{ flex: Math.max(option.travel, 1) }} /><span style={{ flex: Math.max(option.wait, 1) }} /><span style={{ flex: Math.max(option.eat, 1) }} /><span style={{ flex: Math.max(option.back, 1) }} /><span style={{ flex: Math.max(option.buffer, 1) }} /></div><div className="timeline"><span>Đi <b>{option.travel}′</b></span><span>Chờ <b>{option.wait}′</b></span><span>Ăn <b>{option.eat}′</b></span><span>Về <b>{option.back}′</b></span><span>Đệm <b>{option.buffer}′</b></span></div>
+                <button className="text-button" onClick={() => { setSelectedVenue(option.venue.id); setTab('reviews') }}>Đọc review của quán</button>
+              </article>)}
+            </>}
+          </section>
+        </div>}
+
+        {tab === 'profile' && <div className="profile-layout"><section className="single-panel panel">
+          <span className="section-art profile-art"><SceneIcon name="profile" /></span>
+          <span className="eyebrow">Nhu cầu ăn uống</span><h2>Nhu cầu của bạn</h2><p>Lưu khẩu vị và mức chi để biết review nào có điểm chung thực sự với bạn.</p>
+          <form onSubmit={saveProfile} className="stack">
+            <label>Tên dùng trong bản MVP<input value={nickname} onChange={e => { setNickname(e.target.value); if (!e.target.value.trim()) setProfile(null) }} maxLength={60} placeholder="Ví dụ: Minh Xuân" required /></label>
+            <label>Mức chi tối đa (VND)<input type="number" min="1" max="1000000" step="1000" value={budget} onChange={e => setBudget(Number(e.target.value))} required /></label>
+            <fieldset><legend>Khẩu vị / cách ăn</legend><div className="chips">{TASTES.map(taste => <button type="button" className={tastes.includes(taste) ? 'chip selected' : 'chip'} key={taste} onClick={() => toggle(taste, tastes, setTastes)}>{taste}</button>)}</div></fieldset>
+            <fieldset><legend>Yêu cầu ăn uống</legend><div className="chips">{DIETARY.map(item => <button type="button" className={dietary.includes(item) ? 'chip selected' : 'chip'} key={item} onClick={() => toggle(item, dietary, setDietary)}>{item}</button>)}</div></fieldset>
+            <button type="submit" className="primary-button">Lưu nhu cầu</button>
+            {profileMessage && <div className={'alert ' + (profileMessage.startsWith('Đã') ? 'success' : 'error')}>{profileMessage}</div>}
+          </form>
+        </section><aside className="profile-aside"><div className="aside-sticker">Gu ăn của bạn</div><div className="aside-plate"><FoodArt id="d" /></div><h3>Lưu một lần, chọn quán dễ hơn.</h3><p>Khẩu vị và mức chi giúp bạn nhìn ra review có điểm chung với mình.</p><div className="aside-chips"><span>Khẩu vị</span><span>Mức chi</span><span>Yêu cầu ăn uống</span></div></aside></div>}
+
+        {tab === 'reviews' && <div className="content-grid review-grid">
+          <section className="panel">
+            <span className="section-art review-art"><SceneIcon name="review" /></span>
+            <span className="eyebrow">Từ người đã ăn</span><h2>Review quán ăn</h2><p>Xem món, số tiền thực trả, ngày ghé và điểm giống với người viết.</p>
+            <label>Chọn quán<select value={selectedVenue} onChange={e => setSelectedVenue(e.target.value)}>{meta?.venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select></label>
+            {selected && <div className="venue-summary"><FoodArt id={selected.id} /><div><strong>{selected.name}</strong><span>{selected.dish} / Giá mẫu {money(selected.price)}</span></div></div>}
+            {!profile && <div className="alert">Lưu nhu cầu để xem điểm chung với người viết. Bạn vẫn có thể đọc mọi review.</div>}
+            {reviewError && <div className="alert error">{reviewError}</div>}
+            {reviews.length === 0 && <div className="empty-state compact"><h3>Chưa có review cho quán này</h3><p>Hãy chia sẻ trải nghiệm đầu tiên. Không gắn nhãn hợp gu khi thiếu dữ liệu.</p></div>}
+            {reviews.map(review => <article className="review-card" key={review.id}>
+              <div className="review-head"><strong>{review.dish}</strong><span>{money(review.paid)}</span></div>
+              <p className="review-meta">{review.author} · Ghé {review.visited} · Hài lòng {review.rating}/5 {review.demo ? '· Review mô phỏng' : ''}</p>
+              {review.shared.length > 0 ? <div className="match">Điểm chung: {review.shared.join(' · ')}</div> : <p className="no-match">Chưa có điểm chung đủ rõ để gắn nhãn phù hợp.</p>}
+              <p><b>Điểm hài lòng:</b> {review.good}</p><p><b>Cần lưu ý:</b> {review.concern}</p>
+            </article>)}
+          </section>
+          <section className="panel post-panel">
+            <span className="section-art pen-art"><SceneIcon name="review" /></span>
+            <span className="eyebrow">Góp một trải nghiệm</span><h2>Viết review</h2><p>Thông tin cụ thể giúp người đến sau chọn quán yên tâm hơn.</p>
+            {!profile ? <><div className="review-prompt-art" aria-hidden="true"><div className="review-prompt-stars">★★★★★</div><FoodArt id="b" /><span>Ăn xong kể lại!</span></div><button className="outline-button" onClick={() => setTab('profile')}>Lưu nhu cầu trước</button></> : <form className="stack" onSubmit={postReview}>
+              <label>Món đã ăn<input value={dish} onChange={e => setDish(e.target.value)} required /></label>
+              <div className="two-col"><label>Giá thực trả (VND)<input type="number" min="1" value={paid} onChange={e => setPaid(Number(e.target.value))} required /></label><label>Ngày ghé<input type="date" value={visited} max={TODAY} onChange={e => setVisited(e.target.value)} required /></label></div>
+              <label>Mức hài lòng <strong>{rating}/5</strong><input type="range" min="1" max="5" value={rating} onChange={e => setRating(Number(e.target.value))} /></label>
+              <label>Điểm hài lòng<textarea value={good} onChange={e => setGood(e.target.value)} rows={3} required /></label>
+              <label>Điều cần lưu ý<textarea value={concern} onChange={e => setConcern(e.target.value)} rows={3} required /></label>
+              <button className="primary-button" type="submit" disabled={posting}>{posting ? 'Đang đăng…' : 'Đăng review'}</button>
+            </form>}
+          </section>
+        </div>}
+      </main>
+      <footer><span>trưa nay. / Team A</span><span>Dữ liệu hiện dùng để thử nghiệm chức năng</span></footer>
+    </div>
+  )
+}
+
+export default App
+
+
+
+
+
+
+
