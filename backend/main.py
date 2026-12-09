@@ -96,10 +96,14 @@ class ReviewInput(BaseModel):
     concern: str = Field(min_length=1)
 
 
+def deadline_in_vietnam(value: datetime) -> datetime:
+    return value.replace(tzinfo=TZ) if value.tzinfo is None else value.astimezone(TZ)
+
+
 def compute_options(req: PlanRequest, now: datetime) -> list[dict]:
     if req.start not in LOCATIONS or req.return_to not in PLACES:
         raise ValueError("Vị trí hiện tại hoặc điểm quay lại không hợp lệ.")
-    deadline = req.deadline.replace(tzinfo=TZ) if req.deadline.tzinfo is None else req.deadline.astimezone(TZ)
+    deadline = deadline_in_vietnam(req.deadline)
     if deadline <= now:
         raise ValueError("Giờ cần quay lại đã qua.")
     options = []
@@ -116,7 +120,7 @@ def compute_options(req: PlanRequest, now: datetime) -> list[dict]:
             options.append({"venue": {k: v for k, v in venue.items() if k not in ("travel", "return")},
                             "travel": travel, "wait": wait, "eat": eat, "back": back,
                             "buffer": req.buffer_minutes, "total": total, "arrival": arrival.isoformat()})
-    return sorted(options, key=lambda x: (x["arrival"], x["venue"]["price"]))
+    return sorted(options, key=lambda x: (x["total"], x["venue"]["price"], x["venue"]["id"]))
 
 
 def match_review(row: dict, profile: Profile | None) -> tuple[int, list[str]]:
@@ -148,7 +152,7 @@ def plans(req: PlanRequest):
         options = compute_options(req, now)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    return {"calculated_at": now.isoformat(), "deadline": req.deadline.isoformat(), "options": options}
+    return {"calculated_at": now.isoformat(), "deadline": deadline_in_vietnam(req.deadline).isoformat(), "options": options}
 
 
 @app.get("/api/profiles/{name}")

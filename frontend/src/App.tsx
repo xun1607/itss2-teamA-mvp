@@ -126,6 +126,13 @@ function App() {
     } catch (error) { setProfileMessage((error as Error).message) }
   }
 
+  function invalidatePlan() {
+    setConfig(null)
+    setPlan(null)
+    setPlanError('')
+    setPlanning(false)
+  }
+
   function calculate(event: React.FormEvent) {
     event.preventDefault()
     setCurrentLocation(start)
@@ -196,11 +203,11 @@ function App() {
           <section className="panel form-panel" id="plan-form">
             <div className="section-heading"><span className="step"><SceneIcon name="clock" /></span><div><h2>Bạn cần về lúc nào?</h2><p>Chọn vị trí và giờ phải có mặt ở lớp.</p></div></div>
             <form onSubmit={calculate} className="stack">
-              <label>Vị trí hiện tại<select value={start} onChange={e => setStart(e.target.value)} required>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
-              <label>Điểm cần quay lại<select value={returnTo} onChange={e => setReturnTo(e.target.value)} required>{meta?.places.map(place => <option key={place}>{place}</option>)}</select></label>
-              <label>Giờ cần quay lại<input type="datetime-local" value={deadline} onChange={e => setDeadline(e.target.value)} required /></label>
-              <label>Thời gian đệm <span className="unit">phút</span><input type="number" min="0" max="60" value={buffer} onChange={e => setBuffer(Number(e.target.value))} required /></label>
-              <label className="check-row"><input type="checkbox" checked={useBudget} disabled={!profile} onChange={e => setUseBudget(e.target.checked)} /><span>Chỉ hiện quán trong mức chi đã lưu{!profile && <small> · Cần lưu nhu cầu trước</small>}</span></label>
+              <label>Vị trí hiện tại<select value={start} onChange={e => { setStart(e.target.value); invalidatePlan() }} required>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
+              <label>Điểm cần quay lại<select value={returnTo} onChange={e => { setReturnTo(e.target.value); invalidatePlan() }} required>{meta?.places.map(place => <option key={place}>{place}</option>)}</select></label>
+              <label>Giờ cần quay lại<input type="datetime-local" value={deadline} onChange={e => { setDeadline(e.target.value); invalidatePlan() }} required /></label>
+              <label>Thời gian đệm <span className="unit">phút</span><input type="number" min="0" max="60" value={buffer} onChange={e => { setBuffer(Number(e.target.value)); invalidatePlan() }} required /></label>
+              <label className="check-row"><input type="checkbox" checked={useBudget} disabled={!profile} onChange={e => { setUseBudget(e.target.checked); invalidatePlan() }} /><span>Chỉ hiện quán trong mức chi đã lưu{!profile && <small> · Cần lưu nhu cầu trước</small>}</span></label>
               <button className="primary-button" type="submit" disabled={!meta}>Xem quán về kịp</button>
             </form>
           </section>
@@ -217,13 +224,13 @@ function App() {
             </div>}
             {planning && <div className="empty-state compact"><h3>Đang tính lại phương án…</h3></div>}
             {planError && <div className="alert error">{planError}</div>}
-            {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Chưa có quán nào về kịp</h3><p>Thử tăng quỹ giờ, đổi vị trí hoặc bỏ bộ lọc ngân sách.</p></div>}
+            {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Không có phương án phù hợp</h3><p>Không quán nào về kịp trước {clock(plan.deadline)} sau khi cộng thời gian đi, chờ, ăn, quay về và {config?.buffer_minutes ?? 0} phút đệm. Hãy chọn giờ muộn hơn hoặc đổi vị trí.</p></div>}
             {plan && plan.options.length > 0 && <>
               <p className="calculated">Tính lúc {clock(plan.calculated_at)} / Có mặt trước {clock(plan.deadline)}</p>
               {plan.options.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured' : '')} key={option.venue.id}>
                 <div className="venue-top"><span className={'pill ' + (index === 0 ? 'pill-primary' : '')}>{index === 0 ? 'Nên đi trước' : 'Phương án dự phòng ' + index}</span><span className="price">{money(option.venue.price)}</span></div>
-                <div className="venue-main"><FoodArt id={option.venue.id} /><div className="venue-identity"><h3>{option.venue.name}</h3><p>{option.venue.dish} / {option.venue.tag}</p></div><div className="arrival"><small>Về lúc</small><strong>{clock(option.arrival)}</strong></div></div>
-                <div className="time-track" aria-hidden="true"><span style={{ flex: Math.max(option.travel, 1) }} /><span style={{ flex: Math.max(option.wait, 1) }} /><span style={{ flex: Math.max(option.eat, 1) }} /><span style={{ flex: Math.max(option.back, 1) }} /><span style={{ flex: Math.max(option.buffer, 1) }} /></div><div className="timeline"><span>Đi <b>{option.travel}′</b></span><span>Chờ <b>{option.wait}′</b></span><span>Ăn <b>{option.eat}′</b></span><span>Về <b>{option.back}′</b></span><span>Đệm <b>{option.buffer}′</b></span></div>
+                <div className="venue-main"><FoodArt id={option.venue.id} /><div className="venue-identity"><h3>{option.venue.name}</h3><p>{option.venue.dish} / {option.venue.tag}</p></div><div className="arrival"><small>Về lúc (đã gồm đệm)</small><strong>{clock(option.arrival)}</strong></div></div>
+                <div className="time-track" aria-hidden="true"><span style={{ flex: Math.max(option.travel, 1) }} /><span style={{ flex: Math.max(option.wait, 1) }} /><span style={{ flex: Math.max(option.eat, 1) }} /><span style={{ flex: Math.max(option.back, 1) }} /><span style={{ flex: Math.max(option.buffer, 1) }} /></div><div className="timeline"><span>Đi <b>{option.travel}′</b></span><span>Chờ <b>{option.wait}′</b></span><span>Ăn <b>{option.eat}′</b></span><span>Về <b>{option.back}′</b></span><span>Đệm <b>{option.buffer}′</b></span><span>Tổng <b>{option.total}′</b></span></div>
                 <button className="text-button" onClick={() => { setSelectedVenue(option.venue.id); setTab('reviews') }}>Đọc review của quán</button>
               </article>)}
             </>}

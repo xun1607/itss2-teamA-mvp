@@ -15,6 +15,39 @@ def test_plan_boundary_and_recalculation():
     assert main.compute_options(request, now) == []
 
 
+def test_plan_sort_breakdown_and_no_options():
+    now = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
+    request = main.PlanRequest(start=main.PLACES[0], return_to=main.PLACES[1],
+                               deadline=now + timedelta(minutes=60), buffer_minutes=5)
+    options = main.compute_options(request, now)
+    assert [item["venue"]["id"] for item in options] == ["c", "a", "d", "b"]
+    for item in options:
+        assert item["total"] == sum(item[key] for key in ("travel", "wait", "eat", "back", "buffer"))
+        assert datetime.fromisoformat(item["arrival"]) == now + timedelta(minutes=item["total"])
+        assert datetime.fromisoformat(item["arrival"]) <= request.deadline
+    request.deadline = now + timedelta(minutes=36)
+    assert main.compute_options(request, now) == []
+
+
+def test_plan_api_returns_normalized_deadline(monkeypatch):
+    fixed_now = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
+    class FrozenDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now.astimezone(tz)
+    monkeypatch.setattr(main, "datetime", FrozenDateTime)
+    client = TestClient(main.app)
+    response = client.post("/api/plans", json={
+        "start": main.PLACES[0], "return_to": main.PLACES[1],
+        "deadline": "2026-12-08T12:37", "buffer_minutes": 5,
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert data["deadline"] == "2026-12-08T12:37:00+07:00"
+    assert [item["venue"]["id"] for item in data["options"]] == ["c"]
+    assert data["options"][0]["arrival"] == data["deadline"]
+
+
 def test_profile_review_round_trip(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(main, "DB", tmp_path / "test.db")
     client = TestClient(main.app)
