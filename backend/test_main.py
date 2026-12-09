@@ -21,13 +21,13 @@ def test_catalogue_complete_and_estimate_method():
 def test_all_routes_return_and_buffer_are_counted(start, return_to):
     now = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
     request = main.PlanRequest(start=start, return_to=return_to,
-                               deadline=now + timedelta(hours=3), buffer_minutes=7, extra_wait=3)
+                               deadline=now + timedelta(hours=3), buffer_minutes=7, extra_wait=3, wait_venue_id="a")
     options = main.compute_options(request, now)
     assert len(options) == len(main.VENUES)
     for item in options:
         venue = next(v for v in main.VENUES if v["id"] == item["venue"]["id"])
         assert item["travel"] == venue["travel"][main.LOCATIONS.index(start)]
-        assert item["wait"] == venue["wait"] + 3
+        assert item["wait"] == venue["wait"] + (3 if venue["id"] == "a" else 0)
         assert item["eat"] == venue["eat"]
         assert item["back"] == venue["return"][main.PLACES.index(return_to)]
         assert item["buffer"] == 7
@@ -44,6 +44,8 @@ def test_all_routes_return_and_buffer_are_counted(start, return_to):
     {"extra_wait": -1},
     {"extra_wait": 181},
     {"budget": 0},
+    {"extra_wait": 1},
+    {"wait_venue_id": "unknown"},
 ])
 def test_invalid_plan_inputs_return_422(changes):
     payload = {"start": main.PLACES[0], "return_to": main.PLACES[1],
@@ -58,10 +60,14 @@ def test_valid_time_input_limits(buffer, extra_wait):
     now = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
     request = main.PlanRequest(start=main.PLACES[0], return_to=main.PLACES[1],
                                deadline=now + timedelta(hours=6),
-                               buffer_minutes=buffer, extra_wait=extra_wait)
+                               buffer_minutes=buffer, extra_wait=extra_wait,
+                               wait_venue_id="a" if extra_wait else None)
     options = main.compute_options(request, now)
     assert len(options) == len(main.VENUES)
-    assert all(item["buffer"] == buffer and item["wait"] >= extra_wait for item in options)
+    assert all(item["buffer"] == buffer for item in options)
+    for item in options:
+        venue = next(v for v in main.VENUES if v["id"] == item["venue"]["id"])
+        assert item["wait"] == venue["wait"] + (extra_wait if venue["id"] == "a" else 0)
 
 
 def test_plan_boundary_and_recalculation():
@@ -71,7 +77,22 @@ def test_plan_boundary_and_recalculation():
     options = main.compute_options(request, now)
     assert [item["venue"]["id"] for item in options] == ["c"]
     request.extra_wait = 1
+    request.wait_venue_id = "c"
     assert main.compute_options(request, now) == []
+
+
+def test_switch_from_current_venue_uses_current_time_and_only_its_wait():
+    started = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
+    switched = started + timedelta(minutes=10)
+    request = main.PlanRequest(start=main.VENUES[0]["name"], return_to=main.PLACES[1],
+                               deadline=started + timedelta(minutes=50), buffer_minutes=5,
+                               extra_wait=25, wait_venue_id="a")
+    options = main.compute_options(request, switched)
+    assert [item["venue"]["id"] for item in options] == ["c"]
+    backup = options[0]
+    assert backup["travel"] == main.VENUES[2]["travel"][main.LOCATIONS.index(request.start)]
+    assert backup["wait"] == main.VENUES[2]["wait"]
+    assert datetime.fromisoformat(backup["arrival"]) == switched + timedelta(minutes=backup["total"])
 
 
 def test_plan_sort_breakdown_and_no_options():

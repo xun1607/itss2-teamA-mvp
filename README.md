@@ -33,9 +33,9 @@ Mở URL mà Vite in ra, thường là http://localhost:5173. API ở http://loc
 ### Quy ước dữ liệu và cách tính phương án
 
 - Danh mục hiện có 4 quán mẫu với đủ mã/tên, món, nhóm món, giá VND, phút đi từ 7 vị trí, phút chờ, phút ăn và phút về 3 điểm quay lại. Đây là dữ liệu mô phỏng, chưa được Quan hoặc quán xác nhận; không dùng để khẳng định giá hay thời gian thực tế.
-- Thời gian đi là từ vị trí đang chọn đến quán; thời gian về là từ quán đến điểm quay lại. Hai chiều được ước lượng riêng, không tự giả định bằng nhau. Thời gian chờ gồm mức chờ mẫu cộng số phút chờ thêm do người dùng nhập.
+- Thời gian đi là từ vị trí đang chọn đến quán; thời gian về là từ quán đến điểm quay lại. Hai chiều được ước lượng riêng, không tự giả định bằng nhau. Thời gian chờ gồm mức chờ mẫu cộng số phút chờ thêm do người dùng nhập, chỉ áp dụng cho quán được chọn là đông hơn.
 - Tổng phút = đi + chờ mẫu + chờ thêm + ăn + về + đệm. Giờ về dự kiến = thời điểm tính trên máy chủ (múi giờ Việt Nam) + tổng phút. Chỉ hiện phương án có giờ về không muộn hơn giờ cần quay lại; đúng bằng giờ hạn vẫn hợp lệ.
-- API từ chối địa điểm ngoài danh mục, giờ đã qua, giờ sai định dạng, đệm ngoài 0–60 phút, chờ thêm ngoài 0–180 phút và mức chi không dương. Dữ liệu mẫu được kiểm tra tính đầy đủ khi API khởi động.
+- API từ chối địa điểm ngoài danh mục, giờ đã qua, giờ sai định dạng, đệm ngoài 0–60 phút, chờ thêm ngoài 0–180 phút và mức chi không dương. Khi đổi quán dự phòng, hệ thống tính lại từ vị trí đang chọn và thời điểm hiện tại; nếu quán mới không còn về kịp thì báo rõ. Dữ liệu mẫu được kiểm tra tính đầy đủ khi API khởi động.
 
 ## Kiểm tra
 

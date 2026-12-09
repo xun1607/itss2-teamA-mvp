@@ -264,6 +264,13 @@ input:focus, select:focus, textarea:focus { border-color: var(--orange); }
   box-shadow: 0 7px 18px #2f383d08;
 }
 .venue-card.featured { border-color: #f7b38e; background: #fffdfb; }
+.venue-card.chosen { border-color: #5ea985; box-shadow: 0 7px 18px #36855d18; }
+.selection-note { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 12px; line-height: 1.5; }
+.selection-note.success { color: #256e48; background: #e8f6ec; }
+.selection-note.error { color: #974b37; background: #fff0e9; }
+.venue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.backup-button { border: 0; border-radius: 10px; padding: 9px 13px; background: #267c59; color: #fff; font: 700 11px 'Be Vietnam Pro', sans-serif; cursor: pointer; }
+.backup-button:hover { background: #1d694a; }
 .venue-top, .review-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .pill { color: #84898d; font-size: 10px; font-weight: 800; }
 .pill-primary { color: var(--orange-dark); }

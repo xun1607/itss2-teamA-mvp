@@ -104,6 +104,7 @@ class PlanRequest(BaseModel):
     deadline: datetime
     buffer_minutes: int = Field(ge=0, le=60)
     extra_wait: int = Field(default=0, ge=0, le=180)
+    wait_venue_id: str | None = None
     budget: int | None = Field(default=None, gt=0)
 
 
@@ -132,6 +133,10 @@ def deadline_in_vietnam(value: datetime) -> datetime:
 def compute_options(req: PlanRequest, now: datetime) -> list[dict]:
     if req.start not in LOCATIONS or req.return_to not in PLACES:
         raise ValueError("Vị trí hiện tại hoặc điểm quay lại không hợp lệ.")
+    if req.wait_venue_id is not None and req.wait_venue_id not in {venue["id"] for venue in VENUES}:
+        raise ValueError("Quán cần cập nhật thời gian chờ không hợp lệ.")
+    if req.extra_wait > 0 and req.wait_venue_id is None:
+        raise ValueError("Hãy chọn quán có thời gian chờ thay đổi.")
     deadline = deadline_in_vietnam(req.deadline)
     if deadline <= now:
         raise ValueError("Giờ cần quay lại đã qua.")
@@ -140,7 +145,7 @@ def compute_options(req: PlanRequest, now: datetime) -> list[dict]:
         if req.budget is not None and venue["price"] > req.budget:
             continue
         travel = venue["travel"][LOCATIONS.index(req.start)]
-        wait = venue["wait"] + req.extra_wait
+        wait = venue["wait"] + (req.extra_wait if venue["id"] == req.wait_venue_id else 0)
         eat = venue["eat"]
         back = venue["return"][PLACES.index(req.return_to)]
         total = travel + wait + eat + back + req.buffer_minutes

@@ -30,6 +30,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         deadline: 'Giờ cần quay lại không hợp lệ.',
         buffer_minutes: 'Thời gian đệm phải từ 0 đến 60 phút.',
         extra_wait: 'Thời gian chờ thêm phải từ 0 đến 180 phút.',
+        wait_venue_id: 'Quán cần cập nhật thời gian chờ không hợp lệ.',
         budget: 'Mức chi phải lớn hơn 0.',
         start: 'Vị trí hiện tại không hợp lệ.',
         return_to: 'Điểm cần quay lại không hợp lệ.',
@@ -76,6 +77,10 @@ function App() {
   const [config, setConfig] = useState<PlanConfig | null>(null)
   const [currentLocation, setCurrentLocation] = useState('')
   const [extraWait, setExtraWait] = useState(0)
+  const [waitVenueId, setWaitVenueId] = useState('')
+  const activeWaitVenueId = extraWait > 0 ? waitVenueId : ''
+  const [chosenVenueId, setChosenVenueId] = useState('')
+  const [refreshTick, setRefreshTick] = useState(0)
   const [plan, setPlan] = useState<Plan | null>(null)
   const [planError, setPlanError] = useState('')
   const [planning, setPlanning] = useState(false)
@@ -108,12 +113,12 @@ function App() {
   useEffect(() => {
     if (!config || !currentLocation) return
     const controller = new AbortController()
-    request<Plan>('/api/plans', { method: 'POST', body: JSON.stringify({ ...config, start: currentLocation, extra_wait: extraWait }), signal: controller.signal })
-      .then(setPlan)
+    request<Plan>('/api/plans', { method: 'POST', body: JSON.stringify({ ...config, start: currentLocation, extra_wait: extraWait, wait_venue_id: activeWaitVenueId || null }), signal: controller.signal })
+      .then(data => { setPlan(data); setWaitVenueId(current => current || data.options[0]?.venue.id || '') })
       .catch(error => { if (error.name !== 'AbortError') setPlanError(error.message) })
       .finally(() => { if (!controller.signal.aborted) setPlanning(false) })
     return () => controller.abort()
-  }, [config, currentLocation, extraWait])
+  }, [config, currentLocation, extraWait, activeWaitVenueId, chosenVenueId, refreshTick])
 
   useEffect(() => {
     if (!selectedVenue) return
@@ -123,6 +128,7 @@ function App() {
   }, [selectedVenue, nickname])
 
   const selected = useMemo(() => meta?.venues.find(v => v.id === selectedVenue), [meta, selectedVenue])
+  const chosenOption = plan?.options.find(option => option.venue.id === chosenVenueId)
   const toggle = (value: string, values: string[], setter: (v: string[]) => void) =>
     setter(values.includes(value) ? values.filter(v => v !== value) : [...values, value])
 
@@ -142,6 +148,8 @@ function App() {
   }
 
   function invalidatePlan() {
+    setWaitVenueId('')
+    setChosenVenueId('')
     setConfig(null)
     setPlan(null)
     setPlanError('')
@@ -152,6 +160,8 @@ function App() {
     event.preventDefault()
     setCurrentLocation(start)
     setExtraWait(0)
+    setWaitVenueId('')
+    setChosenVenueId('')
     setPlan(null)
     setPlanError('')
     setPlanning(true)
@@ -234,19 +244,21 @@ function App() {
               <div className="adjust-title"><strong>Quán đông hơn dự kiến?</strong><span>Thay đổi bên dưới để tính lại ngay</span></div>
               <div className="adjust-fields">
                 <label>Đang ở đâu?<select value={currentLocation} onChange={e => { setCurrentLocation(e.target.value); setPlan(null); setPlanError(''); setPlanning(true) }}>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
-                <label>Chờ thêm (phút)<input type="number" min="0" max="180" value={extraWait} onChange={e => { setExtraWait(Math.max(0, Number(e.target.value))); setPlan(null); setPlanError(''); setPlanning(true) }} /></label>
+                <label>Quán chờ lâu hơn<select value={waitVenueId} onChange={e => { setWaitVenueId(e.target.value); setPlan(null); setPlanError(''); setPlanning(true) }}><option value="">Chọn quán</option>{meta?.venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select></label>
+                <label>Chờ thêm tại quán này (phút)<input type="number" min="0" max="180" value={extraWait} onChange={e => { setExtraWait(Math.max(0, Number(e.target.value))); setPlan(null); setPlanError(''); setPlanning(true) }} /></label>
               </div>
             </div>}
             {planning && <div className="empty-state compact"><h3>Đang tính lại phương án…</h3></div>}
             {planError && <div className="alert error">{planError}</div>}
+            {plan && chosenVenueId && <div className={'selection-note ' + (chosenOption ? 'success' : 'error')}>{chosenOption ? <>Đã tính lại từ <b>{currentLocation}</b> lúc {clock(plan.calculated_at)}. Quán đã chọn: <b>{chosenOption.venue.name}</b>, về dự kiến <b>{clock(chosenOption.arrival)}</b>.</> : <>Quán vừa chọn không còn về kịp từ <b>{currentLocation}</b> lúc {clock(plan.calculated_at)}. Hãy chọn phương án khác.</>}</div>}
             {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Không có phương án phù hợp</h3><p>Không quán nào về kịp mốc {clock(plan.deadline)} sau khi cộng thời gian đi, chờ, ăn, quay về và {config?.buffer_minutes ?? 0} phút đệm. Hãy chọn giờ muộn hơn, đổi vị trí hoặc bỏ lọc ngân sách nếu đang bật.</p></div>}
             {plan && plan.options.length > 0 && <>
               <p className="calculated">Tính lúc {clock(plan.calculated_at)} / Cần có mặt chậm nhất lúc {clock(plan.deadline)}</p>
-              {plan.options.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured' : '')} key={option.venue.id}>
-                <div className="venue-top"><span className={'pill ' + (index === 0 ? 'pill-primary' : '')}>{index === 0 ? 'Nên đi trước' : 'Phương án dự phòng ' + index}</span><span className="price">{money(option.venue.price)}</span></div>
+              {plan.options.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured ' : '') + (chosenVenueId === option.venue.id ? 'chosen' : '')} key={option.venue.id}>
+                <div className="venue-top"><span className={'pill ' + (index === 0 ? 'pill-primary' : '')}>{chosenVenueId === option.venue.id ? 'Đã chọn' : index === 0 ? 'Nên đi trước' : 'Phương án dự phòng ' + index}</span><span className="price">{money(option.venue.price)}</span></div>
                 <div className="venue-main"><FoodArt id={option.venue.id} /><div className="venue-identity"><h3>{option.venue.name}</h3><p>{option.venue.dish} / {option.venue.tag}</p></div><div className="arrival"><small>Về lúc (đã gồm đệm)</small><strong>{clock(option.arrival)}</strong></div></div>
                 <div className="time-track" aria-hidden="true"><span style={{ flex: Math.max(option.travel, 1) }} /><span style={{ flex: Math.max(option.wait, 1) }} /><span style={{ flex: Math.max(option.eat, 1) }} /><span style={{ flex: Math.max(option.back, 1) }} /><span style={{ flex: Math.max(option.buffer, 1) }} /></div><div className="timeline"><span>Đi <b>{option.travel}′</b></span><span>Chờ <b>{option.wait}′</b></span><span>Ăn <b>{option.eat}′</b></span><span>Về <b>{option.back}′</b></span><span>Đệm <b>{option.buffer}′</b></span><span>Tổng <b>{option.total}′</b></span></div>
-                <button className="text-button" onClick={() => { setSelectedVenue(option.venue.id); setTab('reviews') }}>Đọc review của quán</button>
+                <div className="venue-actions"><button className="backup-button" onClick={() => { setChosenVenueId(option.venue.id); setPlan(null); setPlanError(''); setPlanning(true); setRefreshTick(value => value + 1) }}>{chosenVenueId === option.venue.id ? 'Tính lại giờ về' : index === 0 ? 'Chọn quán này' : 'Chuyển sang quán này'}</button><button className="text-button" onClick={() => { setSelectedVenue(option.venue.id); setTab('reviews') }}>Đọc review của quán</button></div>
               </article>)}
             </>}
           </section>
