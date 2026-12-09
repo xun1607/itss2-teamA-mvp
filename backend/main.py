@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 DB = Path(os.getenv("DB_PATH", str(Path(__file__).resolve().parent / "data" / "mvp.db")))
+DATABASE_URL = os.getenv("DATABASE_URL")
 PLACES = ("Cổng Trần Đại Nghĩa", "Thư viện Tạ Quang Bửu", "Giảng đường D3")
 VENUES = [
     {"id": "a", "name": "Bếp trưa A", "dish": "Cơm gà", "price": 35000, "wait": 8, "eat": 18, "travel": [5, 8, 12, 0, 7, 8, 10], "return": [7, 5, 11], "category": "Cơm", "tag": "Nhanh gọn"},
@@ -29,20 +30,37 @@ CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"] + [origin.stri
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
 
+class PostgresConnection:
+    def __init__(self, conn):
+        self.conn = conn
+
+    def execute(self, query: str, params: tuple = ()):
+        return self.conn.execute(query.replace("?", "%s"), params)
+
+
 @contextmanager
 def connect():
-    DB.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB)
-    conn.row_factory = sqlite3.Row
-    conn.execute("CREATE TABLE IF NOT EXISTS profiles (name TEXT PRIMARY KEY, budget INTEGER NOT NULL, tastes TEXT NOT NULL, dietary TEXT NOT NULL)")
-    conn.execute("""CREATE TABLE IF NOT EXISTS reviews (
-        id INTEGER PRIMARY KEY AUTOINCREMENT, venue_id TEXT NOT NULL, author TEXT NOT NULL,
-        author_profile TEXT NOT NULL, dish TEXT NOT NULL, paid INTEGER NOT NULL,
-        visited TEXT NOT NULL, rating INTEGER NOT NULL, good TEXT NOT NULL,
-        concern TEXT NOT NULL, demo INTEGER NOT NULL DEFAULT 0,
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+    if DATABASE_URL:
+        import psycopg
+        from psycopg.rows import dict_row
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row)
+        db = PostgresConnection(conn)
+        review_id = "BIGSERIAL PRIMARY KEY"
+    else:
+        DB.parent.mkdir(parents=True, exist_ok=True)
+        conn = sqlite3.connect(DB)
+        conn.row_factory = sqlite3.Row
+        db = conn
+        review_id = "INTEGER PRIMARY KEY AUTOINCREMENT"
     try:
-        yield conn
+        db.execute("CREATE TABLE IF NOT EXISTS profiles (name TEXT PRIMARY KEY, budget INTEGER NOT NULL, tastes TEXT NOT NULL, dietary TEXT NOT NULL)")
+        db.execute(f"""CREATE TABLE IF NOT EXISTS reviews (
+            id {review_id}, venue_id TEXT NOT NULL, author TEXT NOT NULL,
+            author_profile TEXT NOT NULL, dish TEXT NOT NULL, paid INTEGER NOT NULL,
+            visited TEXT NOT NULL, rating INTEGER NOT NULL, good TEXT NOT NULL,
+            concern TEXT NOT NULL, demo INTEGER NOT NULL DEFAULT 0,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+        yield db
         conn.commit()
     except Exception:
         conn.rollback()
@@ -184,13 +202,14 @@ def post_review(review: ReviewInput):
         raise HTTPException(422, "Ngày ghé quán không được ở tương lai.")
     profile = get_profile(review.author)
     with connect() as conn:
-        cursor = conn.execute("INSERT INTO reviews(venue_id,author,author_profile,dish,paid,visited,rating,good,concern) VALUES(?,?,?,?,?,?,?,?,?)", (review.venue_id, review.author, json.dumps(profile, ensure_ascii=False), review.dish.strip(), review.paid, review.visited.isoformat(), review.rating, review.good.strip(), review.concern.strip()))
-    return {"id": cursor.lastrowid}
+        cursor = conn.execute("INSERT INTO reviews(venue_id,author,author_profile,dish,paid,visited,rating,good,concern) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id", (review.venue_id, review.author, json.dumps(profile, ensure_ascii=False), review.dish.strip(), review.paid, review.visited.isoformat(), review.rating, review.good.strip(), review.concern.strip()))
+        review_id = cursor.fetchone()["id"]
+    return {"id": review_id}
 
 
 # Seed a couple of clearly marked demonstration reviews so matching can be tried.
 with connect() as _conn:
-    if _conn.execute("SELECT COUNT(*) FROM reviews").fetchone()[0] == 0:
+    if _conn.execute("SELECT COUNT(*) AS n FROM reviews").fetchone()["n"] == 0:
         _examples = [
             ("a", "Người dùng mẫu 1", {"budget": 40000, "tastes": ["Cơm", "Ăn nhanh"], "dietary": ["Không yêu cầu"]}, "Cơm gà", 35000, "2026-12-05", 4, "Phần ăn vừa đủ trong tình huống mẫu.", "Cần tự kiểm tra thời gian chờ tại quán."),
             ("b", "Người dùng mẫu 2", {"budget": 45000, "tastes": ["Bún / phở", "Ăn cay"], "dietary": ["Không yêu cầu"]}, "Bún bò", 42000, "2026-12-04", 4, "Hợp khẩu vị trong tình huống mẫu.", "Thời gian chờ có thể thay đổi."),
