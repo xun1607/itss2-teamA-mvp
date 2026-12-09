@@ -22,7 +22,22 @@ const TODAY = new Date().toLocaleDateString('sv-SE')
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(API + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
   const data = await response.json()
-  if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Không thể kết nối. Hãy kiểm tra API.')
+  if (!response.ok) {
+    if (typeof data.detail === 'string') throw new Error(data.detail)
+    if (response.status === 422 && Array.isArray(data.detail)) {
+      const field = String(data.detail[0]?.loc?.at(-1) ?? '')
+      const messages: Record<string, string> = {
+        deadline: 'Giờ cần quay lại không hợp lệ.',
+        buffer_minutes: 'Thời gian đệm phải từ 0 đến 60 phút.',
+        extra_wait: 'Thời gian chờ thêm phải từ 0 đến 180 phút.',
+        budget: 'Mức chi phải lớn hơn 0.',
+        start: 'Vị trí hiện tại không hợp lệ.',
+        return_to: 'Điểm cần quay lại không hợp lệ.',
+      }
+      throw new Error(messages[field] || 'Dữ liệu nhập chưa hợp lệ. Hãy kiểm tra lại các ô.')
+    }
+    throw new Error('Không thể kết nối. Hãy kiểm tra API.')
+  }
   return data as T
 }
 
@@ -196,7 +211,7 @@ function App() {
           <div className="journey-item"><span className="journey-icon"><SceneIcon name="return" /></span><span><b>Về kịp</b><small>Chừa thêm thời gian đệm</small></span></div>
         </div>}
 
-        <div className="notice"><strong>Về dữ liệu</strong><span>Quán, giá và thời gian hiện là dữ liệu mô phỏng để thử sản phẩm; thời gian chờ chưa được xác minh trực tiếp.</span></div>
+        <div className="notice"><strong>Về dữ liệu</strong><span>{meta?.data_notice || "Quán, giá và thời gian hiện là dữ liệu mô phỏng để thử sản phẩm."}</span></div>
         {apiError && <div className="alert error">Không kết nối được API: {apiError}. Xem hướng dẫn chạy backend trong README.</div>}
 
         {tab === 'plan' && <div className="content-grid">

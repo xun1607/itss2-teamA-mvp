@@ -2,7 +2,66 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+import pytest
 import main
+
+
+def test_catalogue_complete_and_estimate_method():
+    main.validate_venue_catalogue()
+    assert len(main.VENUES) == 4
+    for venue in main.VENUES:
+        assert venue["dish"] and venue["price"] > 0
+        assert len(venue["travel"]) == len(main.LOCATIONS)
+        assert len(venue["return"]) == len(main.PLACES)
+    assert "mô phỏng" in main.meta()["data_notice"]
+
+
+@pytest.mark.parametrize("start", main.LOCATIONS)
+@pytest.mark.parametrize("return_to", main.PLACES)
+def test_all_routes_return_and_buffer_are_counted(start, return_to):
+    now = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
+    request = main.PlanRequest(start=start, return_to=return_to,
+                               deadline=now + timedelta(hours=3), buffer_minutes=7, extra_wait=3)
+    options = main.compute_options(request, now)
+    assert len(options) == len(main.VENUES)
+    for item in options:
+        venue = next(v for v in main.VENUES if v["id"] == item["venue"]["id"])
+        assert item["travel"] == venue["travel"][main.LOCATIONS.index(start)]
+        assert item["wait"] == venue["wait"] + 3
+        assert item["eat"] == venue["eat"]
+        assert item["back"] == venue["return"][main.PLACES.index(return_to)]
+        assert item["buffer"] == 7
+        assert item["total"] == sum(item[k] for k in ("travel", "wait", "eat", "back", "buffer"))
+        assert datetime.fromisoformat(item["arrival"]) == now + timedelta(minutes=item["total"])
+
+
+@pytest.mark.parametrize("changes", [
+    {"start": "Không tồn tại"},
+    {"return_to": "Không tồn tại"},
+    {"deadline": "sai giờ"},
+    {"buffer_minutes": -1},
+    {"buffer_minutes": 61},
+    {"extra_wait": -1},
+    {"extra_wait": 181},
+    {"budget": 0},
+])
+def test_invalid_plan_inputs_return_422(changes):
+    payload = {"start": main.PLACES[0], "return_to": main.PLACES[1],
+               "deadline": (datetime.now(main.TZ) + timedelta(hours=2)).isoformat(),
+               "buffer_minutes": 5}
+    payload.update(changes)
+    assert TestClient(main.app).post("/api/plans", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize("buffer, extra_wait", [(0, 0), (60, 180)])
+def test_valid_time_input_limits(buffer, extra_wait):
+    now = datetime(2026, 12, 8, 12, 0, tzinfo=main.TZ)
+    request = main.PlanRequest(start=main.PLACES[0], return_to=main.PLACES[1],
+                               deadline=now + timedelta(hours=6),
+                               buffer_minutes=buffer, extra_wait=extra_wait)
+    options = main.compute_options(request, now)
+    assert len(options) == len(main.VENUES)
+    assert all(item["buffer"] == buffer and item["wait"] >= extra_wait for item in options)
 
 
 def test_plan_boundary_and_recalculation():

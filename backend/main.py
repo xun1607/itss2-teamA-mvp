@@ -18,6 +18,7 @@ TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 DB = Path(os.getenv("DB_PATH", str(Path(__file__).resolve().parent / "data" / "mvp.db")))
 DATABASE_URL = os.getenv("DATABASE_URL")
 PLACES = ("Cổng Trần Đại Nghĩa", "Thư viện Tạ Quang Bửu", "Giảng đường D3")
+# Thời gian đi và về là hai ước lượng độc lập, tính bằng phút.
 VENUES = [
     {"id": "a", "name": "Bếp trưa A", "dish": "Cơm gà", "price": 35000, "wait": 8, "eat": 18, "travel": [5, 8, 12, 0, 7, 8, 10], "return": [7, 5, 11], "category": "Cơm", "tag": "Nhanh gọn"},
     {"id": "b", "name": "Góc bún B", "dish": "Bún bò", "price": 42000, "wait": 12, "eat": 20, "travel": [9, 6, 8, 7, 0, 6, 8], "return": [10, 7, 8], "category": "Bún / phở", "tag": "Đậm vị"},
@@ -25,6 +26,34 @@ VENUES = [
     {"id": "d", "name": "Quán D", "dish": "Phở", "price": 40000, "wait": 10, "eat": 19, "travel": [11, 7, 9, 10, 8, 7, 0], "return": [9, 8, 7], "category": "Bún / phở", "tag": "Nóng hổi"},
 ]
 LOCATIONS = PLACES + tuple(v["name"] for v in VENUES)
+
+
+def validate_venue_catalogue() -> None:
+    """Fail fast if simulated venue records are incomplete or inconsistent."""
+    if len(set(PLACES)) != len(PLACES) or len(set(LOCATIONS)) != len(LOCATIONS):
+        raise ValueError("Địa điểm hoặc tên quán bị trùng.")
+    if len({venue["id"] for venue in VENUES}) != len(VENUES):
+        raise ValueError("Mã quán bị trùng.")
+    for index, venue in enumerate(VENUES):
+        if not all(isinstance(venue[key], str) and venue[key].strip()
+                   for key in ("id", "name", "dish", "category", "tag")):
+            raise ValueError("Thiếu mã quán, tên quán, món hoặc nhóm món.")
+        if type(venue["price"]) is not int or venue["price"] <= 0:
+            raise ValueError(f"Giá của {venue['id']} không hợp lệ.")
+        if type(venue["wait"]) is not int or venue["wait"] < 0:
+            raise ValueError(f"Thời gian chờ của {venue['id']} không hợp lệ.")
+        if type(venue["eat"]) is not int or venue["eat"] <= 0:
+            raise ValueError(f"Thời gian ăn của {venue['id']} không hợp lệ.")
+        travel, back = venue["travel"], venue["return"]
+        if len(travel) != len(LOCATIONS) or len(back) != len(PLACES):
+            raise ValueError(f"Thiếu thời gian di chuyển của {venue['id']}.")
+        if any(type(value) is not int or value < 0 for value in travel + back):
+            raise ValueError(f"Thời gian di chuyển của {venue['id']} không hợp lệ.")
+        if travel[len(PLACES) + index] != 0 or any(value <= 0 for value in back):
+            raise ValueError(f"Thời gian từ chính quán hoặc chiều về của {venue['id']} không hợp lệ.")
+
+
+validate_venue_catalogue()
 app = FastAPI(title="Bữa trưa kịp giờ — MVP team A")
 CORS_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"] + [origin.strip().rstrip("/") for origin in os.getenv("CORS_ORIGINS", "").split(",") if origin.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
@@ -142,7 +171,7 @@ def match_review(row: dict, profile: Profile | None) -> tuple[int, list[str]]:
 
 @app.get("/api/meta")
 def meta():
-    return {"places": PLACES, "locations": LOCATIONS, "venues": [{k: v for k, v in item.items() if k not in ("travel", "return")} for item in VENUES], "data_notice": "Dữ liệu quán, giá và thời gian là mô phỏng; không phải thông tin trực tiếp."}
+    return {"places": PLACES, "locations": LOCATIONS, "venues": [{k: v for k, v in item.items() if k not in ("travel", "return")} for item in VENUES], "data_notice": "4 quán mẫu: tên, món, giá và thời gian là dữ liệu mô phỏng. Thời gian đi và về được ước lượng riêng theo từng vị trí; chờ và ăn là mức cố định. Không phải dữ liệu trực tiếp."}
 
 
 @app.post("/api/plans")
