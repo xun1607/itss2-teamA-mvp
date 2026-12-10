@@ -60,6 +60,15 @@ function SceneIcon({ name }: { name: 'clock' | 'bowl' | 'return' | 'review' | 'p
   </svg>
 }
 
+function FilterIcon({ name }: { name: 'pin' | 'flag' | 'clock' | 'search' }) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === 'pin' && <><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z" /><circle cx="12" cy="10" r="2.5" /></>}
+    {name === 'flag' && <><path d="M5 21V4m0 1c3-2 5 2 8 0s5 0 6 1v11c-3-2-5-2-8 0s-4-2-6 0" /></>}
+    {name === 'clock' && <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>}
+    {name === 'search' && <><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></>}
+  </svg>
+}
+
 function App() {
   const [tab, setTab] = useState<Tab>('plan')
   const [meta, setMeta] = useState<Meta | null>(null)
@@ -74,6 +83,7 @@ function App() {
   const [deadline, setDeadline] = useState(localTime())
   const [buffer, setBuffer] = useState(5)
   const [useBudget, setUseBudget] = useState(false)
+  const [category, setCategory] = useState('all')
   const [config, setConfig] = useState<PlanConfig | null>(null)
   const [currentLocation, setCurrentLocation] = useState('')
   const [extraWait, setExtraWait] = useState(0)
@@ -129,6 +139,15 @@ function App() {
 
   const selected = useMemo(() => meta?.venues.find(v => v.id === selectedVenue), [meta, selectedVenue])
   const chosenOption = plan?.options.find(option => option.venue.id === chosenVenueId)
+  const categoryChoices = useMemo(() => {
+    const seen = new Set<string>()
+    return (meta?.venues ?? []).filter(venue => {
+      if (seen.has(venue.category)) return false
+      seen.add(venue.category)
+      return true
+    })
+  }, [meta])
+  const visibleOptions = plan?.options.filter(option => category === 'all' || option.venue.category === category) ?? []
   const toggle = (value: string, values: string[], setter: (v: string[]) => void) =>
     setter(values.includes(value) ? values.filter(v => v !== value) : [...values, value])
 
@@ -226,21 +245,33 @@ function App() {
 
         {apiError && <div className="alert error">Không kết nối được API: {apiError}. Xem hướng dẫn chạy backend trong README.</div>}
 
-        {tab === 'plan' && <div className="content-grid">
-          <section className="panel form-panel" id="plan-form">
-            <div className="section-heading"><span className="step"><SceneIcon name="clock" /></span><div><h2>Bạn cần về lúc nào?</h2><p>Chọn vị trí và giờ phải có mặt ở lớp.</p></div></div>
-            <form onSubmit={calculate} className="stack">
-              <label>Vị trí hiện tại<select value={start} onChange={e => { setStart(e.target.value); invalidatePlan() }} required>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
-              <label>Điểm cần quay lại<select value={returnTo} onChange={e => { setReturnTo(e.target.value); invalidatePlan() }} required>{meta?.places.map(place => <option key={place}>{place}</option>)}</select></label>
-              <label>Giờ cần quay lại<input type="datetime-local" value={deadline} onChange={e => { setDeadline(e.target.value); invalidatePlan() }} required /></label>
-              <label>Thời gian đệm <span className="unit">phút</span><input type="number" min="0" max="60" value={buffer} onChange={e => { setBuffer(Number(e.target.value)); invalidatePlan() }} required /></label>
-              <label className="check-row"><input type="checkbox" checked={useBudget} disabled={!profile} onChange={e => { setUseBudget(e.target.checked); invalidatePlan() }} /><span>Chỉ hiện quán trong mức chi đã lưu{!profile && <small> · Cần lưu nhu cầu trước</small>}</span></label>
-              <button className="primary-button" type="submit" disabled={!meta}>Xem quán về kịp</button>
+        {tab === 'plan' && <div className="content-grid plan-grid">
+          <section className="filter-panel" id="plan-form">
+            <div className="filter-panel-head">
+              <div><h2>Chọn quán hợp giờ của bạn</h2><p>Chọn món, vị trí và giờ cần quay lại. Mình sẽ tính cả đường về.</p></div>
+              <span className="filter-panel-mark"><SceneIcon name="bowl" /></span>
+            </div>
+            <div className="meal-filter" role="group" aria-label="Lọc theo loại món">
+              <button type="button" className={'meal-pill ' + (category === 'all' ? 'active' : '')} aria-pressed={category === 'all'} onClick={() => setCategory('all')}><span className="meal-pill-icon"><SceneIcon name="bowl" /></span>Tất cả</button>
+              {categoryChoices.map(venue => <button type="button" className={'meal-pill ' + (category === venue.category ? 'active' : '')} aria-pressed={category === venue.category} key={venue.category} onClick={() => setCategory(venue.category)}><FoodArt id={venue.id} className="meal-pill-art" />{venue.category}</button>)}
+            </div>
+            <form onSubmit={calculate} className="filter-form">
+              <div className="search-bar">
+                <label className="search-field"><span className="search-label"><FilterIcon name="pin" />Bạn đang ở đâu?</span><select value={start} onChange={e => { setStart(e.target.value); invalidatePlan() }} required>{meta?.locations.map(place => <option key={place}>{place}</option>)}</select></label>
+                <label className="search-field"><span className="search-label"><FilterIcon name="flag" />Quay lại đâu?</span><select value={returnTo} onChange={e => { setReturnTo(e.target.value); invalidatePlan() }} required>{meta?.places.map(place => <option key={place}>{place}</option>)}</select></label>
+                <label className="search-field"><span className="search-label"><FilterIcon name="clock" />Cần có mặt lúc</span><input type="datetime-local" value={deadline} onChange={e => { setDeadline(e.target.value); invalidatePlan() }} required /></label>
+                <button className="search-submit" type="submit" disabled={!meta}><FilterIcon name="search" /><span>Xem quán về kịp</span></button>
+              </div>
+              <div className="filter-options">
+                <label className="buffer-field">Thời gian đệm <span className="buffer-input"><input type="number" min="0" max="60" value={buffer} onChange={e => { setBuffer(Number(e.target.value)); invalidatePlan() }} required /> phút</span></label>
+                <label className="budget-option"><input type="checkbox" checked={useBudget} disabled={!profile} onChange={e => { setUseBudget(e.target.checked); invalidatePlan() }} /><span>Trong mức chi đã lưu{!profile && <small> · Lưu nhu cầu để bật</small>}</span></label>
+                <span className="filter-hint">Giờ về đã gồm thời gian đi, chờ, ăn, quay lại và đệm.</span>
+              </div>
             </form>
           </section>
 
           <section className="results">
-            <div className="section-heading"><span className="step"><SceneIcon name="bowl" /></span><div><h2>Quán nào còn kịp?</h2><p>Giờ về đã tính thời gian đệm · Giá và thời gian ước tính.</p></div></div>
+            <div className="section-heading"><span className="step"><SceneIcon name="bowl" /></span><div><h2>Quán nào còn kịp?</h2><p>Xếp giờ về sớm nhất trước · Giá và thời gian ước tính.</p></div>{plan && <span className="result-count">{visibleOptions.length} quán phù hợp</span>}</div>
             {!config && <div className="empty-state"><span className="empty-symbol" aria-hidden="true"><SceneIcon name="bowl" /></span><h3>Chọn giờ để xem quán</h3><p>Mình sẽ hiện quán đủ thời gian ăn rồi quay về lớp.</p></div>}
             {config && <div className="adjust-panel">
               <div className="adjust-title"><strong>Quán đông hơn dự kiến?</strong><span>Thay đổi bên dưới để tính lại ngay</span></div>
@@ -253,15 +284,15 @@ function App() {
             {planning && <div className="empty-state compact"><h3>Đang tính lại phương án…</h3></div>}
             {planError && <div className="alert error">{planError}</div>}
             {plan && chosenVenueId && <div className={'selection-note ' + (chosenOption ? 'success' : 'error')}>{chosenOption ? <>Đã tính lại từ <b>{currentLocation}</b> lúc {clock(plan.calculated_at)}. Quán đã chọn: <b>{chosenOption.venue.name}</b>, về dự kiến <b>{clock(chosenOption.arrival)}</b>.</> : <>Quán vừa chọn không còn về kịp từ <b>{currentLocation}</b> lúc {clock(plan.calculated_at)}. Hãy chọn phương án khác.</>}</div>}
-            {plan && plan.options.length === 0 && <div className="empty-state compact"><h3>Không có phương án phù hợp</h3><p>Không quán nào về kịp mốc {clock(plan.deadline)} sau khi cộng thời gian đi, chờ, ăn, quay về và {config?.buffer_minutes ?? 0} phút đệm. Hãy chọn giờ muộn hơn, đổi vị trí hoặc bỏ lọc ngân sách nếu đang bật.</p></div>}
-            {plan && plan.options.length > 0 && <>
+            {plan && visibleOptions.length === 0 && <div className="empty-state compact"><h3>Không có quán {category === 'all' ? '' : category + ' '}về kịp</h3><p>Không có phương án phù hợp trước {clock(plan.deadline)} sau khi tính cả đường về và {config?.buffer_minutes ?? 0} phút đệm. Hãy đổi giờ, vị trí hoặc mức chi.</p>{category !== 'all' && <button className="empty-reset" onClick={() => setCategory('all')}>Xem tất cả món</button>}</div>}
+            {plan && visibleOptions.length > 0 && <>
               <p className="calculated">Tính lúc {clock(plan.calculated_at)} / Cần có mặt chậm nhất lúc {clock(plan.deadline)}</p>
-              {plan.options.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured ' : '') + (chosenVenueId === option.venue.id ? 'chosen' : '')} key={option.venue.id}>
+              <div className="venue-list">{visibleOptions.map((option, index) => <article className={'venue-card ' + (index === 0 ? 'featured ' : '') + (chosenVenueId === option.venue.id ? 'chosen' : '')} key={option.venue.id}>
                 <div className="venue-top"><span className={'pill ' + (index === 0 ? 'pill-primary' : '')}>{chosenVenueId === option.venue.id ? 'Đã chọn' : index === 0 ? 'Nên đi trước' : 'Phương án dự phòng ' + index}</span><span className="price">{money(option.venue.price)}</span></div>
                 <div className="venue-main"><FoodArt id={option.venue.id} /><div className="venue-identity"><h3>{option.venue.name}</h3><p>{option.venue.dish} / {option.venue.tag}</p></div><div className="arrival"><small>Về lúc (đã gồm đệm)</small><strong>{clock(option.arrival)}</strong></div></div>
                 <div className="time-track" aria-hidden="true"><span style={{ flex: Math.max(option.travel, 1) }} /><span style={{ flex: Math.max(option.wait, 1) }} /><span style={{ flex: Math.max(option.eat, 1) }} /><span style={{ flex: Math.max(option.back, 1) }} /><span style={{ flex: Math.max(option.buffer, 1) }} /></div><div className="timeline"><span>Đi <b>{option.travel}′</b></span><span>Chờ <b>{option.wait}′</b></span><span>Ăn <b>{option.eat}′</b></span><span>Về <b>{option.back}′</b></span><span>Đệm <b>{option.buffer}′</b></span><span>Tổng <b>{option.total}′</b></span></div>
                 <div className="venue-actions"><button className="backup-button" onClick={() => { setChosenVenueId(option.venue.id); setPlan(null); setPlanError(''); setPlanning(true); setRefreshTick(value => value + 1) }}>{chosenVenueId === option.venue.id ? 'Tính lại giờ về' : index === 0 ? 'Chọn quán này' : 'Chuyển sang quán này'}</button><button className="text-button" onClick={() => { setSelectedVenue(option.venue.id); setTab('reviews') }}>Đọc review của quán</button></div>
-              </article>)}
+              </article>)}</div>
             </>}
           </section>
         </div>}
