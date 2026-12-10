@@ -160,18 +160,6 @@ main { max-width: 1300px; margin: auto; padding: 0 28px 90px; }
 .hero-clock span { color: var(--muted); font-size: 10px; font-weight: 700; }
 .hero-clock strong { color: var(--orange-dark); font: 800 28px/1.1 'Be Vietnam Pro', sans-serif; letter-spacing: -.015em; }
 
-.notice {
-  display: flex;
-  gap: 10px;
-  align-items: baseline;
-  margin-bottom: 20px;
-  padding: 9px 2px;
-  color: #797b7d;
-  font-size: 11px;
-  line-height: 1.65;
-}
-.notice strong { flex: none; color: var(--orange-dark); }
-
 .content-grid { display: grid; grid-template-columns: minmax(340px, .78fr) minmax(0, 1.22fr); align-items: start; gap: 27px; }
 .panel {
   min-width: 0;
@@ -370,8 +358,6 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 20px
   .hero-clock { right: -8px; bottom: 9px; min-width: 100px; padding: 8px 10px; }
   .hero-clock span { font-size: 8px; }
   .hero-clock strong { font-size: 22px; }
-  .notice { display: block; margin: 3px 0 15px; padding: 8px 2px; font-size: 10px; }
-  .notice strong { margin-right: 7px; }
   .content-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   .form-panel { position: static; }
   .panel { padding: 18px; border-radius: 18px; }

@@ -31,7 +31,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         buffer_minutes: 'Thời gian đệm phải từ 0 đến 60 phút.',
         extra_wait: 'Thời gian chờ thêm phải từ 0 đến 180 phút.',
         wait_venue_id: 'Quán cần cập nhật thời gian chờ không hợp lệ.',
-        budget: 'Mức chi phải lớn hơn 0.',
+        budget: 'Mức chi phải là số nguyên từ 1 đến 1.000.000đ.',
         start: 'Vị trí hiện tại không hợp lệ.',
         return_to: 'Điểm cần quay lại không hợp lệ.',
       }
@@ -136,8 +136,11 @@ function App() {
     event.preventDefault()
     setProfileMessage('')
     const name = nickname.trim()
-    if (!name || budget <= 0 || tastes.length === 0 || dietary.length === 0 || (dietary.includes('Không yêu cầu') && dietary.length > 1)) {
-      setProfileMessage('Nhập tên, mức chi hợp lệ, ít nhất một khẩu vị và một yêu cầu ăn uống.'); return
+    if (!Number.isInteger(budget) || budget < 1 || budget > 1000000) {
+      setProfileMessage('Mức chi phải là số nguyên từ 1 đến 1.000.000đ.'); return
+    }
+    if (!name || tastes.length === 0 || dietary.length === 0 || (dietary.includes('Không yêu cầu') && dietary.length > 1)) {
+      setProfileMessage('Nhập tên, ít nhất một khẩu vị và một yêu cầu ăn uống hợp lệ.'); return
     }
     try {
       const saved = await request<Profile>('/api/profiles/' + encodeURIComponent(name), {
@@ -171,7 +174,7 @@ function App() {
   async function postReview(event: React.FormEvent) {
     event.preventDefault()
     if (!profile) { setReviewError('Lưu nhu cầu trước khi đăng review.'); return }
-    if (!dish.trim() || paid <= 0 || !good.trim() || !concern.trim() || visited > new Date().toLocaleDateString('sv-SE')) {
+    if (!dish.trim() || !Number.isInteger(paid) || paid < 1 || paid > 1000000 || !good.trim() || !concern.trim() || !visited || visited > new Date().toLocaleDateString('sv-SE')) {
       setReviewError('Kiểm tra tên món, giá, ngày ghé, điểm hài lòng và điều cần lưu ý.'); return
     }
     setPosting(true); setReviewError('')
@@ -221,7 +224,6 @@ function App() {
           <div className="journey-item"><span className="journey-icon"><SceneIcon name="return" /></span><span><b>Về kịp</b><small>Chừa thêm thời gian đệm</small></span></div>
         </div>}
 
-        <div className="notice"><strong>Về dữ liệu</strong><span>{meta?.data_notice || "Quán, giá và thời gian hiện là dữ liệu mô phỏng để thử sản phẩm."}</span></div>
         {apiError && <div className="alert error">Không kết nối được API: {apiError}. Xem hướng dẫn chạy backend trong README.</div>}
 
         {tab === 'plan' && <div className="content-grid">
@@ -238,7 +240,7 @@ function App() {
           </section>
 
           <section className="results">
-            <div className="section-heading"><span className="step"><SceneIcon name="bowl" /></span><div><h2>Quán nào còn kịp?</h2><p>Xếp theo giờ về dự kiến, đã tính thời gian đệm.</p></div></div>
+            <div className="section-heading"><span className="step"><SceneIcon name="bowl" /></span><div><h2>Quán nào còn kịp?</h2><p>Giờ về đã tính thời gian đệm · Giá và thời gian ước tính.</p></div></div>
             {!config && <div className="empty-state"><span className="empty-symbol" aria-hidden="true"><SceneIcon name="bowl" /></span><h3>Chọn giờ để xem quán</h3><p>Mình sẽ hiện quán đủ thời gian ăn rồi quay về lớp.</p></div>}
             {config && <div className="adjust-panel">
               <div className="adjust-title"><strong>Quán đông hơn dự kiến?</strong><span>Thay đổi bên dưới để tính lại ngay</span></div>
@@ -269,7 +271,7 @@ function App() {
           <span className="eyebrow">Nhu cầu ăn uống</span><h2>Nhu cầu của bạn</h2><p>Lưu khẩu vị và mức chi để biết review nào có điểm chung thực sự với bạn.</p>
           <form onSubmit={saveProfile} className="stack">
             <label>Tên dùng trong bản MVP<input value={nickname} onChange={e => { setNickname(e.target.value); if (!e.target.value.trim()) setProfile(null) }} maxLength={60} placeholder="Ví dụ: Minh Xuân" required /></label>
-            <label>Mức chi tối đa (VND)<input type="number" min="1" max="1000000" step="1000" value={budget} onChange={e => setBudget(Number(e.target.value))} required /></label>
+            <label>Mức chi tối đa (VND)<input type="number" min="1" max="1000000" step="1" value={budget} onChange={e => setBudget(Number(e.target.value))} required /></label>
             <fieldset><legend>Khẩu vị / cách ăn</legend><div className="chips">{TASTES.map(taste => <button type="button" className={tastes.includes(taste) ? 'chip selected' : 'chip'} key={taste} onClick={() => toggle(taste, tastes, setTastes)}>{taste}</button>)}</div></fieldset>
             <fieldset><legend>Yêu cầu ăn uống</legend><div className="chips">{DIETARY.map(item => <button type="button" className={dietary.includes(item) ? 'chip selected' : 'chip'} key={item} onClick={() => toggle(item, dietary, setDietary)}>{item}</button>)}</div></fieldset>
             <button type="submit" className="primary-button">Lưu nhu cầu</button>
@@ -282,7 +284,7 @@ function App() {
             <span className="section-art review-art"><SceneIcon name="review" /></span>
             <span className="eyebrow">Từ người đã ăn</span><h2>Review quán ăn</h2><p>Xem món, số tiền thực trả, ngày ghé và điểm giống với người viết.</p>
             <label>Chọn quán<select value={selectedVenue} onChange={e => setSelectedVenue(e.target.value)}>{meta?.venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select></label>
-            {selected && <div className="venue-summary"><FoodArt id={selected.id} /><div><strong>{selected.name}</strong><span>{selected.dish} / Giá mẫu {money(selected.price)}</span></div></div>}
+            {selected && <div className="venue-summary"><FoodArt id={selected.id} /><div><strong>{selected.name}</strong><span>{selected.dish} / Giá tham khảo {money(selected.price)}</span></div></div>}
             {!profile && <div className="alert">Lưu nhu cầu để xem điểm chung với người viết. Bạn vẫn có thể đọc mọi review.</div>}
             {reviewError && <div className="alert error">{reviewError}</div>}
             {reviews.length === 0 && <div className="empty-state compact"><h3>Chưa có review cho quán này</h3><p>Hãy chia sẻ trải nghiệm đầu tiên. Không gắn nhãn hợp gu khi thiếu dữ liệu.</p></div>}
@@ -298,7 +300,7 @@ function App() {
             <span className="eyebrow">Góp một trải nghiệm</span><h2>Viết review</h2><p>Thông tin cụ thể giúp người đến sau chọn quán yên tâm hơn.</p>
             {!profile ? <><div className="review-prompt-art" aria-hidden="true"><div className="review-prompt-stars">★★★★★</div><FoodArt id="b" /><span>Ăn xong kể lại!</span></div><button className="outline-button" onClick={() => setTab('profile')}>Lưu nhu cầu trước</button></> : <form className="stack" onSubmit={postReview}>
               <label>Món đã ăn<input value={dish} onChange={e => setDish(e.target.value)} required /></label>
-              <div className="two-col"><label>Giá thực trả (VND)<input type="number" min="1" value={paid} onChange={e => setPaid(Number(e.target.value))} required /></label><label>Ngày ghé<input type="date" value={visited} max={TODAY} onChange={e => setVisited(e.target.value)} required /></label></div>
+              <div className="two-col"><label>Giá thực trả (VND)<input type="number" min="1" max="1000000" step="1" value={paid} onChange={e => setPaid(Number(e.target.value))} required /></label><label>Ngày ghé<input type="date" value={visited} max={TODAY} onChange={e => setVisited(e.target.value)} required /></label></div>
               <label>Mức hài lòng <strong>{rating}/5</strong><input type="range" min="1" max="5" value={rating} onChange={e => setRating(Number(e.target.value))} /></label>
               <label>Điểm hài lòng<textarea value={good} onChange={e => setGood(e.target.value)} rows={3} required /></label>
               <label>Điều cần lưu ý<textarea value={concern} onChange={e => setConcern(e.target.value)} rows={3} required /></label>
@@ -307,7 +309,7 @@ function App() {
           </section>
         </div>}
       </main>
-      <footer><span>trưa nay. / Team A</span><span>Dữ liệu hiện dùng để thử nghiệm chức năng</span></footer>
+      <footer><span>trưa nay. / Team A</span></footer>
     </div>
   )
 }
