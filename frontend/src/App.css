@@ -464,7 +464,7 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 20px
 .filter-panel-mark { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 16px; background: #eaf4e5; color: #358363; transform: rotate(7deg); }
 .filter-panel-mark svg { width: 31px; height: 31px; }
 .meal-filter { display: flex; flex-wrap: wrap; gap: 9px; margin: 22px 0 18px; }
-.meal-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 43px; padding: 5px 13px 5px 6px; border: 1px solid #e5e6e2; border-radius: 999px; background: #f8faf9; color: #38505a; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.meal-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 43px; padding: 5px 13px 5px 6px; border: 1px solid #e5e6e2; border-radius: 999px; background: #f8faf9; color: #38505a; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .meal-pill:hover { border-color: #eea57e; background: #fff7f1; }
 .meal-pill.active { border-color: var(--orange); background: var(--orange); color: #fff; }
 .meal-pill-icon, .meal-pill-art { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--orange-dark); }
@@ -473,22 +473,22 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 20px
 .search-bar { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1.05fr) minmax(0,.95fr) 190px; overflow: hidden; border: 1px solid #d8ddd9; border-radius: 17px; background: #fff; box-shadow: 0 6px 18px #26313a0b; }
 .search-field { display: grid; gap: 2px; min-width: 0; padding: 12px 17px; border-right: 1px solid #e2e5e2; background: #fff; }
 .search-field:focus-within { background: #fff8f2; box-shadow: inset 0 0 0 2px #f6c4a2; }
-.search-label { display: inline-flex; align-items: center; gap: 7px; color: #58686f; font-size: 11px; font-weight: 700; }
+.search-label { display: inline-flex; align-items: center; gap: 7px; color: #58686f; font-size: 12px; font-weight: 700; }
 .search-label svg { width: 18px; height: 18px; color: var(--orange-dark); }
-.search-bar .search-field select, .search-bar .search-field input[type="datetime-local"] { min-height: 31px; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: 13px; font-weight: 700; outline: 0; }
+.search-bar .search-field select, .search-bar .search-field input[type="datetime-local"] { min-height: 31px; width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: 14px; font-weight: 700; outline: 0; }
 .search-bar .search-field select { cursor: pointer; }
-.search-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 70px; padding: 13px; border: 0; background: var(--orange); color: #fff; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.search-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 70px; padding: 13px; border: 0; background: var(--orange); color: #fff; font-size: 13px; font-weight: 800; white-space: nowrap; }
 .search-submit:hover { background: var(--orange-dark); }
 .search-submit:disabled { opacity: .55; cursor: not-allowed; }
 .search-submit svg { width: 21px; height: 21px; flex: none; }
 .filter-options { display: flex; flex-wrap: wrap; align-items: center; gap: 13px 26px; margin-top: 16px; }
-.buffer-field { display: inline-flex; align-items: center; gap: 10px; font-size: 11px; }
+.buffer-field { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; }
 .buffer-input { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-weight: 600; }
 .buffer-input input[type="number"] { width: 62px; min-height: 34px; padding: 5px 8px; text-align: center; background: #fff; }
-.budget-option { display: inline-flex; align-items: center; gap: 8px; color: #52616b; font-size: 11px; font-weight: 600; }
+.budget-option { display: inline-flex; align-items: center; gap: 8px; color: #52616b; font-size: 12px; font-weight: 600; }
 .budget-option input { width: 16px; height: 16px; margin: 0; accent-color: var(--orange); }
 .budget-option small { color: #91999d; font-weight: 500; }
-.filter-hint { margin-left: auto; color: #889295; font-size: 10px; }
+.filter-hint { margin-left: auto; color: #889295; font-size: 11px; }
 .plan-grid .results > .section-heading { align-items: center; margin: 0 0 17px; }
 .result-count { flex: none; margin-left: auto; padding: 8px 11px; border-radius: 999px; background: #eaf4ec; color: #2b7856; font-size: 10px; font-weight: 800; }
 .venue-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 16px; }
