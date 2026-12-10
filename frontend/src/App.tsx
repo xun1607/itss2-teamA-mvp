@@ -20,7 +20,7 @@ const localTime = (minutes = 60) => new Date(Date.now() + minutes * 60000).toLoc
 const TODAY = new Date().toLocaleDateString('sv-SE')
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(API + path, { ...init, headers: { 'Content-Type': 'application/json', ...init?.headers } })
+  const response = await fetch(API + path, { ...init, headers: { ...(init?.body ? { 'Content-Type': 'application/json' } : {}), ...init?.headers } })
   const data = await response.json()
   if (!response.ok) {
     if (typeof data.detail === 'string') throw new Error(data.detail)
@@ -97,6 +97,10 @@ function App() {
   const [selectedVenue, setSelectedVenue] = useState('')
   const [reviews, setReviews] = useState<Review[]>([])
   const [reviewError, setReviewError] = useState('')
+  const [postError, setPostError] = useState('')
+  const [reviewLoading, setReviewLoading] = useState(false)
+  const [reviewRefresh, setReviewRefresh] = useState(0)
+  const [reviewSort, setReviewSort] = useState<'relevant' | 'newest' | 'rating'>('newest')
   const [profileMessage, setProfileMessage] = useState('')
   const [posting, setPosting] = useState(false)
   const [dish, setDish] = useState('')
@@ -108,7 +112,7 @@ function App() {
 
   useEffect(() => {
     request<Meta>('/api/meta').then(data => {
-      setMeta(data); setStart(data.places[0]); setReturnTo(data.places[1]); setCurrentLocation(data.places[0]); setSelectedVenue(data.venues[0].id)
+      setMeta(data); setStart(data.places[0]); setReturnTo(data.places[1]); setCurrentLocation(data.places[0]); setSelectedVenue(data.venues[0].id); setReviewLoading(true)
     }).catch(error => setApiError(String(error)))
   }, [])
 
@@ -132,12 +136,23 @@ function App() {
 
   useEffect(() => {
     if (!selectedVenue) return
-    request<Review[]>('/api/reviews?venue_id=' + encodeURIComponent(selectedVenue) + '&reader=' + encodeURIComponent(nickname.trim()))
-      .then(data => { setReviews(data); setReviewError('') })
-      .catch(error => setReviewError(error.message))
-  }, [selectedVenue, nickname])
+    const controller = new AbortController()
+    request<Review[]>('/api/reviews?venue_id=' + encodeURIComponent(selectedVenue) + '&reader=' + encodeURIComponent(profile?.name ?? ''), { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setReviews(data.filter(review => review.venue_id === selectedVenue)) })
+      .catch(() => { if (!controller.signal.aborted) setReviewError('Không tải được review của quán này. Hãy thử lại.') })
+      .finally(() => { if (!controller.signal.aborted) setReviewLoading(false) })
+    return () => controller.abort()
+  }, [selectedVenue, profile?.name, reviewRefresh])
 
   const selected = useMemo(() => meta?.venues.find(v => v.id === selectedVenue), [meta, selectedVenue])
+  const realReviews = useMemo(() => reviews.filter(review => !review.demo), [reviews])
+  const averageRating = realReviews.length ? (realReviews.reduce((sum, review) => sum + review.rating, 0) / realReviews.length).toFixed(1).replace('.', ',') : null
+  const paidRange = realReviews.length ? [Math.min(...realReviews.map(review => review.paid)), Math.max(...realReviews.map(review => review.paid))] : null
+  const sortedReviews = useMemo(() => [...reviews].sort((a, b) => {
+    if (reviewSort === 'relevant' && profile) return b.score - a.score || b.visited.localeCompare(a.visited) || b.id - a.id
+    if (reviewSort === 'rating') return b.rating - a.rating || b.visited.localeCompare(a.visited) || b.id - a.id
+    return b.visited.localeCompare(a.visited) || b.id - a.id
+  }), [reviews, reviewSort, profile])
   const chosenOption = plan?.options.find(option => option.venue.id === chosenVenueId)
   const categoryChoices = useMemo(() => {
     const seen = new Set<string>()
@@ -192,19 +207,18 @@ function App() {
 
   async function postReview(event: React.FormEvent) {
     event.preventDefault()
-    if (!profile) { setReviewError('Lưu nhu cầu trước khi đăng review.'); return }
+    if (!profile) { setPostError('Lưu nhu cầu trước khi đăng review.'); return }
     if (!dish.trim() || !Number.isInteger(paid) || paid < 1 || paid > 1000000 || !good.trim() || !concern.trim() || !visited || visited > new Date().toLocaleDateString('sv-SE')) {
-      setReviewError('Kiểm tra tên món, giá, ngày ghé, điểm hài lòng và điều cần lưu ý.'); return
+      setPostError('Kiểm tra tên món, giá, ngày ghé, điểm hài lòng và điều cần lưu ý.'); return
     }
-    setPosting(true); setReviewError('')
+    setPosting(true); setPostError('')
     try {
       await request('/api/reviews', { method: 'POST', body: JSON.stringify({
         venue_id: selectedVenue, author: profile.name, dish, paid, visited, rating, good, concern
       }) })
       setDish(''); setPaid(0); setGood(''); setConcern('')
-      const data = await request<Review[]>('/api/reviews?venue_id=' + encodeURIComponent(selectedVenue) + '&reader=' + encodeURIComponent(profile.name))
-      setReviews(data)
-    } catch (error) { setReviewError((error as Error).message) }
+      setReviewLoading(true); setReviewRefresh(value => value + 1)
+    } catch (error) { setPostError((error as Error).message) }
     finally { setPosting(false) }
   }
 
@@ -310,34 +324,47 @@ function App() {
           </form>
         </section><aside className="profile-aside"><div className="aside-sticker">Gu ăn của bạn</div><div className="aside-plate"><FoodArt id="d" /></div><h3>Lưu một lần, chọn quán dễ hơn.</h3><p>Khẩu vị và mức chi giúp bạn nhìn ra review có điểm chung với mình.</p><div className="aside-chips"><span>Khẩu vị</span><span>Mức chi</span><span>Yêu cầu ăn uống</span></div></aside></div>}
 
-        {tab === 'reviews' && <div className="content-grid review-grid">
-          <section className="panel">
-            <span className="section-art review-art"><SceneIcon name="review" /></span>
-            <span className="eyebrow">Từ người đã ăn</span><h2>Review quán ăn</h2><p>Xem món, số tiền thực trả, ngày ghé và điểm giống với người viết.</p>
-            <label>Chọn quán<select value={selectedVenue} onChange={e => setSelectedVenue(e.target.value)}>{meta?.venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select></label>
-            {selected && <div className="venue-summary"><FoodArt id={selected.id} /><div><strong>{selected.name}</strong><span>{selected.dish} / Giá tham khảo {money(selected.price)}</span></div></div>}
-            {!profile && <div className="alert">Lưu nhu cầu để xem điểm chung với người viết. Bạn vẫn có thể đọc mọi review.</div>}
-            {reviewError && <div className="alert error">{reviewError}</div>}
-            {reviews.length === 0 && <div className="empty-state compact"><h3>Chưa có review cho quán này</h3><p>Hãy chia sẻ trải nghiệm đầu tiên. Không gắn nhãn hợp gu khi thiếu dữ liệu.</p></div>}
-            {reviews.map(review => <article className="review-card" key={review.id}>
-              <div className="review-head"><strong>{review.dish}</strong><span>{money(review.paid)}</span></div>
-              <p className="review-meta">{review.author} · Ghé {review.visited} · Hài lòng {review.rating}/5 {review.demo ? '· Review mô phỏng' : ''}</p>
-              {review.shared.length > 0 ? <div className="match">Điểm chung: {review.shared.join(' · ')}</div> : <p className="no-match">Chưa có điểm chung đủ rõ để gắn nhãn phù hợp.</p>}
-              <p><b>Điểm hài lòng:</b> {review.good}</p><p><b>Cần lưu ý:</b> {review.concern}</p>
-            </article>)}
-          </section>
-          <section className="panel post-panel">
-            <span className="section-art pen-art"><SceneIcon name="review" /></span>
-            <span className="eyebrow">Góp một trải nghiệm</span><h2>Viết review</h2><p>Thông tin cụ thể giúp người đến sau chọn quán yên tâm hơn.</p>
-            {!profile ? <><div className="review-prompt-art" aria-hidden="true"><div className="review-prompt-stars">★★★★★</div><FoodArt id="b" /><span>Ăn xong kể lại!</span></div><button className="outline-button" onClick={() => setTab('profile')}>Lưu nhu cầu trước</button></> : <form className="stack" onSubmit={postReview}>
-              <label>Món đã ăn<input value={dish} onChange={e => setDish(e.target.value)} required /></label>
-              <div className="two-col"><label>Giá thực trả (VND)<input type="number" min="1" max="1000000" step="1" value={paid} onChange={e => setPaid(Number(e.target.value))} required /></label><label>Ngày ghé<input type="date" value={visited} max={TODAY} onChange={e => setVisited(e.target.value)} required /></label></div>
-              <label>Mức hài lòng <strong>{rating}/5</strong><input type="range" min="1" max="5" value={rating} onChange={e => setRating(Number(e.target.value))} /></label>
-              <label>Điểm hài lòng<textarea value={good} onChange={e => setGood(e.target.value)} rows={3} required /></label>
-              <label>Điều cần lưu ý<textarea value={concern} onChange={e => setConcern(e.target.value)} rows={3} required /></label>
-              <button className="primary-button" type="submit" disabled={posting}>{posting ? 'Đang đăng…' : 'Đăng review'}</button>
-            </form>}
-          </section>
+        {tab === 'reviews' && <div className="review-page">
+          <div className="review-page-heading">
+            <div><span className="eyebrow">Từ người đã ăn</span><h1>Review quán ăn</h1><p>Chọn quán, xem món đã ăn, số tiền thực trả và điều người đi trước nhận xét.</p></div>
+            <label className="review-venue-picker">Quán bạn muốn xem<select value={selectedVenue} onChange={e => { setSelectedVenue(e.target.value); setReviews([]); setReviewError(''); setPostError(''); setReviewLoading(true) }}>{meta?.venues.map(venue => <option key={venue.id} value={venue.id}>{venue.name}</option>)}</select></label>
+          </div>
+          {selected && <section className="review-venue-hero" aria-label={'Thông tin ' + selected.name}>
+            <div className="review-venue-art"><FoodArt id={selected.id} /></div>
+            <div className="review-venue-copy"><span className="review-venue-tag">{selected.category}</span><h2>{selected.name}</h2><p>Món gợi ý: <strong>{selected.dish}</strong></p><div className="review-venue-facts"><span>Giá tham khảo <b>{money(selected.price)}</b></span><span>Chờ ước tính <b>{selected.wait} phút</b></span></div></div>
+            <div className="review-score-panel">
+              {reviewLoading ? <span className="review-score-note">Đang tải review…</span> : averageRating ? <><div className="review-score-number"><strong>{averageRating}</strong><span>/ 5</span></div><div className="review-stars" aria-label={'Điểm trung bình ' + averageRating + ' trên 5'}>★★★★★</div><span className="review-score-note">{realReviews.length} đánh giá thực</span></> : <><strong className="review-score-empty">Chưa có điểm</strong><span className="review-score-note">Chưa có đánh giá thực</span></>}
+            </div>
+          </section>}
+          <div className="review-layout">
+            <section className="review-list-panel">
+              <div className="review-list-head"><div><span className="eyebrow">Từ các bài review</span><h2>Người đi trước nói gì?</h2><p>{reviewLoading ? 'Đang tải…' : reviews.length + ' review đang hiển thị'}{paidRange ? ' · Chi thực trả ' + money(paidRange[0]) + (paidRange[1] !== paidRange[0] ? '–' + money(paidRange[1]) : '') : ''}</p></div></div>
+              {!profile && <div className="review-profile-note">Lưu nhu cầu để xem review nào có điểm chung về khẩu vị và mức chi. <button type="button" onClick={() => setTab('profile')}>Lưu nhu cầu</button></div>}
+              {reviews.length > 1 && !reviewLoading && <div className="review-sort" role="group" aria-label="Sắp xếp review"><span>Sắp xếp:</span>{profile && <button type="button" className={reviewSort === 'relevant' ? 'active' : ''} aria-pressed={reviewSort === 'relevant'} onClick={() => setReviewSort('relevant')}>Gần nhu cầu</button>}<button type="button" className={reviewSort === 'newest' || (reviewSort === 'relevant' && !profile) ? 'active' : ''} aria-pressed={reviewSort === 'newest'} onClick={() => setReviewSort('newest')}>Mới nhất</button><button type="button" className={reviewSort === 'rating' ? 'active' : ''} aria-pressed={reviewSort === 'rating'} onClick={() => setReviewSort('rating')}>Điểm cao</button></div>}
+              {reviewLoading && <div className="review-message" role="status"><h3>Đang tải review của {selected?.name}…</h3></div>}
+              {reviewError && !reviewLoading && <div className="review-message review-message-error" role="alert"><h3>{reviewError}</h3><button type="button" className="outline-button" onClick={() => { setReviewError(''); setReviewLoading(true); setReviewRefresh(value => value + 1) }}>Thử lại</button></div>}
+              {!reviewLoading && !reviewError && reviews.length === 0 && <div className="review-message"><h3>Chưa có review cho {selected?.name}</h3><p>Hãy chia sẻ trải nghiệm đầu tiên về món đã ăn, giá thực trả và điểm cần lưu ý.</p></div>}
+              {!reviewLoading && !reviewError && sortedReviews.map(review => <article className="review-entry" key={review.id}>
+                <div className="review-entry-top"><div><span className="review-avatar" aria-hidden="true">{review.author.slice(0, 1).toUpperCase()}</span><span className="review-author"><strong>{review.author}</strong><small>Ghé ngày {new Date(review.visited + 'T12:00:00').toLocaleDateString('vi-VN')}</small></span></div><div className="review-rating"><span aria-label={review.rating + ' trên 5 sao'}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span><b>{review.rating}/5</b></div></div>
+                <div className="review-meal"><div><small>Món đã ăn</small><strong>{review.dish}</strong></div><div><small>Đã trả</small><strong>{money(review.paid)}</strong></div></div>
+                <div className="review-entry-body"><div><span className="review-point-label good">Điểm thích</span><p>{review.good}</p></div><div><span className="review-point-label concern">Cần lưu ý</span><p>{review.concern}</p></div></div>
+                <div className="review-entry-foot">{profile && review.shared.length > 0 && <span className="review-match">Có điểm chung: {review.shared.join(' · ')}</span>}{review.demo ? <span className="review-demo">Review minh họa</span> : <span className="review-real">Trải nghiệm người dùng</span>}</div>
+              </article>)}
+            </section>
+            <aside className="review-write-panel">
+              <div className="review-write-head"><span className="review-write-icon"><SceneIcon name="review" /></span><span className="eyebrow">Góp một trải nghiệm</span><h2>Ăn rồi, kể lại nhé!</h2><p>Chia sẻ món, số tiền thực trả và điều bạn muốn người sau biết.</p></div>
+              {!profile ? <div className="review-write-locked"><p>Lưu nhu cầu trước để viết review. Bạn vẫn có thể đọc tất cả review ở bên trái.</p><button className="outline-button" onClick={() => setTab('profile')}>Lưu nhu cầu để viết</button></div> : <form className="stack" onSubmit={postReview}>
+                <p className="review-form-venue">Đang review <strong>{selected?.name}</strong></p>
+                <label>Món đã ăn<input value={dish} onChange={e => setDish(e.target.value)} placeholder="Ví dụ: cơm gà" required /></label>
+                <div className="two-col"><label>Đã trả (VND)<input type="number" min="1" max="1000000" step="1" value={paid || ''} onChange={e => setPaid(Number(e.target.value))} placeholder="35000" required /></label><label>Ngày ghé<input type="date" value={visited} max={TODAY} onChange={e => setVisited(e.target.value)} required /></label></div>
+                <label>Mức hài lòng <strong>{rating}/5</strong><input type="range" min="1" max="5" value={rating} onChange={e => setRating(Number(e.target.value))} /></label>
+                <label>Điểm thích<textarea value={good} onChange={e => setGood(e.target.value)} rows={3} placeholder="Món ăn, giá hoặc trải nghiệm nào khiến bạn hài lòng?" required /></label>
+                <label>Điều cần lưu ý<textarea value={concern} onChange={e => setConcern(e.target.value)} rows={3} placeholder="Người đi sau nên biết điều gì?" required /></label>
+                <button className="primary-button" type="submit" disabled={posting}>{posting ? 'Đang đăng…' : 'Đăng review cho ' + selected?.name}</button>
+                {postError && <div className="alert error">{postError}</div>}
+              </form>}
+            </aside>
+          </div>
         </div>}
       </main>
       <footer><span>trưa nay. / Team A</span></footer>

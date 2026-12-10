@@ -521,3 +521,108 @@ footer { display: flex; justify-content: space-between; gap: 10px; padding: 20px
   .result-count { margin-left: 47px; }
   .plan-grid .adjust-fields { grid-template-columns: 1fr; }
 }
+
+
+/* Restaurant reviews: venue first, evidence second, contribution third. */
+.review-page { margin: 24px 0 0; }
+.review-page-heading { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 18px; }
+.review-page-heading h1 { margin: 0 0 5px; font: 800 33px/1.2 'Be Vietnam Pro',sans-serif; letter-spacing: -.035em; }
+.review-page-heading p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.6; }
+.review-venue-picker { display: grid; gap: 8px; flex: 0 0 250px; color: #475159; font-size: 11px; font-weight: 800; }
+.review-venue-picker select { min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font-weight: 700; }
+.review-venue-hero { display: grid; grid-template-columns: 190px minmax(0,1fr) 205px; align-items: center; gap: 26px; min-height: 210px; padding: 20px 28px; border: 1px solid #f3e2ce; border-radius: 24px; background: linear-gradient(110deg,#fff4e7 0%,#fff9f1 58%,#fffdf9 100%); }
+.review-venue-art { display: grid; place-items: center; height: 165px; border-radius: 22px; background: #ffe8cd; overflow: hidden; }
+.review-venue-art .food-art { width: 165px; height: 145px; }
+.review-venue-tag { display: inline-flex; padding: 6px 10px; border-radius: 100px; background: #fff; color: var(--orange-dark); font-size: 11px; font-weight: 800; }
+.review-venue-copy h2 { margin: 9px 0 6px; font: 800 29px/1.2 'Be Vietnam Pro',sans-serif; letter-spacing: -.03em; }
+.review-venue-copy p { margin: 0; color: #667077; font-size: 12px; }
+.review-venue-copy p strong { color: var(--ink); }
+.review-venue-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 19px; }
+.review-venue-facts span { padding: 9px 12px; border: 1px solid #f3e0cd; border-radius: 10px; background: #ffffffb8; color: #6d777c; font-size: 11px; }
+.review-venue-facts b { margin-left: 4px; color: var(--ink); }
+.review-score-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 146px; padding: 14px; border: 1px solid #f1e6db; border-radius: 18px; background: #fff; text-align: center; }
+.review-score-number strong { font: 800 47px/1 'Be Vietnam Pro',sans-serif; letter-spacing: -.06em; color: var(--orange-dark); }
+.review-score-number span { color: #9a9da0; font-size: 13px; }
+.review-stars { margin-top: 6px; color: #f38a45; font-size: 18px; letter-spacing: 2px; }
+.review-score-empty { max-width: 145px; color: #59636a; font-size: 16px; }
+.review-score-note { margin-top: 6px; color: #838b90; font-size: 11px; }
+.review-layout { display: grid; grid-template-columns: minmax(0,1.48fr) minmax(310px,.72fr); align-items: start; gap: 22px; margin-top: 22px; }
+.review-list-panel,.review-write-panel { min-width: 0; padding: 27px 29px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: 0 13px 36px #3c2b1a08; }
+.review-list-head h2,.review-write-head h2 { margin: 0 0 5px; font: 800 22px/1.3 'Be Vietnam Pro',sans-serif; letter-spacing: -.025em; }
+.review-list-head p,.review-write-head p { margin: 0; color: #7c858a; font-size: 11px; line-height: 1.6; }
+.review-profile-note { margin-top: 18px; padding: 12px 15px; border-radius: 12px; background: #eaf5ed; color: #35755d; font-size: 11px; line-height: 1.6; }
+.review-profile-note button { padding: 0; border: 0; background: none; color: #1d684d; font-weight: 800; text-decoration: underline; }
+.review-sort { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 20px 0 8px; }
+.review-sort > span { margin-right: 3px; color: #899196; font-size: 11px; font-weight: 700; }
+.review-sort button { padding: 8px 11px; border: 1px solid #e8e5e0; border-radius: 100px; background: #fff; color: #69737a; font-size: 10px; font-weight: 700; }
+.review-sort button.active { border-color: #f5a77f; background: #fff0e7; color: #c94f19; }
+.review-message { margin-top: 20px; padding: 34px 20px; border: 1px dashed #eaded3; border-radius: 15px; background: #fffbf7; text-align: center; }
+.review-message h3 { margin: 0 0 5px; font-size: 15px; }
+.review-message p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+.review-message-error { background: #fff2ec; }
+.review-message-error .outline-button { margin-top: 12px; }
+.review-entry { margin-top: 15px; padding: 19px 20px; border: 1px solid #ece7e1; border-radius: 16px; background: #fff; }
+.review-entry-top,.review-entry-top > div,.review-rating { display: flex; align-items: center; }
+.review-entry-top { justify-content: space-between; gap: 12px; }
+.review-entry-top > div { gap: 9px; }
+.review-avatar { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 50%; background: #e7efe5; color: #397654; font-size: 13px; font-weight: 800; }
+.review-author { display: grid; gap: 3px; }
+.review-author strong { font-size: 11px; }
+.review-author small { color: #959b9d; font-size: 10px; }
+.review-rating { gap: 7px; white-space: nowrap; }
+.review-rating span { color: #ef8a45; font-size: 14px; letter-spacing: 1px; }
+.review-rating b { color: var(--orange-dark); font-size: 11px; }
+.review-meal { display: flex; flex-wrap: wrap; gap: 25px; margin: 17px 0; padding: 12px 15px; border-radius: 11px; background: #fff7ef; }
+.review-meal div { display: grid; gap: 4px; }
+.review-meal small { color: #8c8c88; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .045em; }
+.review-meal strong { font-size: 12px; }
+.review-entry-body { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.review-point-label { color: #237d5e; font-size: 10px; font-weight: 800; }
+.review-point-label.concern { color: #b46637; }
+.review-entry-body p { margin: 6px 0 0; color: #505d63; font-size: 11px; line-height: 1.65; }
+.review-entry-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 16px; }
+.review-match,.review-demo,.review-real { padding: 7px 10px; border-radius: 100px; font-size: 9px; font-weight: 800; line-height: 1.4; }
+.review-match { background: #e8f5eb; color: #287854; }
+.review-demo { background: #f3f1ef; color: #858b90; }
+.review-real { background: #edf3fb; color: #4b6d91; }
+.review-write-panel { position: sticky; top: 16px; }
+.review-write-head { position: relative; padding-right: 48px; }
+.review-write-icon { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #eeeafa; color: #8e70c1; }
+.review-write-icon svg { width: 26px; height: 26px; }
+.review-write-locked { margin-top: 20px; padding: 18px; border-radius: 14px; background: #f4f1fc; }
+.review-write-locked p { margin: 0 0 14px; color: #686277; font-size: 11px; line-height: 1.7; }
+.review-write-panel .stack { margin-top: 20px; }
+.review-form-venue { margin: 0; padding: 10px 12px; border-radius: 9px; background: #fff5ec; color: #77736e; font-size: 11px; }
+.review-form-venue strong { color: var(--orange-dark); }
+.review-write-panel .stack label { font-size: 11px; }
+.review-write-panel .stack input,.review-write-panel .stack textarea { font-size: 11px; }
+@media (max-width: 900px) {
+  .review-venue-hero { grid-template-columns: 150px minmax(0,1fr); gap: 18px; }
+  .review-venue-art { height: 145px; }
+  .review-venue-art .food-art { width: 145px; height: 125px; }
+  .review-score-panel { grid-column: 1 / -1; min-height: 76px; flex-direction: row; gap: 15px; }
+  .review-layout { grid-template-columns: 1fr; }
+  .review-write-panel { position: static; }
+}
+@media (max-width: 700px) {
+  .review-page { margin-top: 18px; }
+  .review-page-heading { display: grid; gap: 16px; }
+  .review-page-heading h1 { font-size: 27px; }
+  .review-venue-picker { width: 100%; }
+  .review-venue-hero { grid-template-columns: 94px minmax(0,1fr); gap: 12px; min-height: 0; padding: 13px; border-radius: 18px; }
+  .review-venue-art { height: 102px; border-radius: 13px; }
+  .review-venue-art .food-art { width: 105px; height: 95px; }
+  .review-venue-copy h2 { margin: 6px 0; font-size: 20px; }
+  .review-venue-copy p { font-size: 10px; }
+  .review-venue-facts { gap: 5px; margin-top: 9px; }
+  .review-venue-facts span { padding: 6px 7px; font-size: 9px; }
+  .review-score-panel { justify-content: flex-start; min-height: 60px; padding: 10px 14px; }
+  .review-score-number strong { font-size: 28px; }
+  .review-stars { margin: 0; font-size: 13px; }
+  .review-score-note { margin: 0; }
+  .review-layout { gap: 16px; margin-top: 16px; }
+  .review-list-panel,.review-write-panel { padding: 18px 16px; border-radius: 18px; }
+  .review-entry { padding: 15px; }
+  .review-entry-body { grid-template-columns: 1fr; gap: 12px; }
+  .review-rating span { font-size: 12px; }
+}
